@@ -47,7 +47,7 @@ Hệ thống giải quyết 5 yêu cầu kỹ thuật cốt lõi bằng các ph�
 | **Cast** Skill | Người chơi | Kích hoạt kỹ năng, click tọa độ để thả sát thương diện rộng. |
 | **Spawn** Wave | Hệ thống | Khởi tạo đợt quái vật di chuyển theo hệ thống Waypoints định sẵn. |
 | **Search** Target | Hệ thống (Tháp)| Thuật toán chạy ngầm liên tục để quét và khóa mục tiêu gần nhất. |
-| **Export** Score | Hệ thống | Trích xuất, lưu trữ dữ liệu điểm số vào file khi kết thúc game. |
+| **Export** Score | Hệ thống | Trích xuất, lưu trữ dữ liệu điểm số vào file khi kết thúc game.. |
 
 ---
 
