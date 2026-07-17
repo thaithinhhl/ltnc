@@ -1,70 +1,209 @@
-# BẢN ĐẶC TẢ DỰ ÁN (PROJECT SPECIFICATION)
+# Kingdom Defense — 2D Tower Defense (Pygame)
 
 ## I. Thông tin chung
-* **Tên dự án (Đề xuất):** Tensor Grid / Neo Matrix
-* **Thể loại:** 2D Tower Defense / Action Strategy (Thủ thành trên ma trận lưới)
-* **Nền tảng & Ngôn ngữ:** Cài đặt cục bộ (Local desktop application) bằng ngôn ngữ Python, sử dụng thư viện đồ họa Pygame.
-* **Thời gian phát triển:** 14 Ngày (Mô hình MVP - Sản phẩm khả dụng tối thiểu)
+
+| Mục | Nội dung |
+| :--- | :--- |
+| **Tên dự án** | Kingdom Defense |
+| **Thể loại** | 2D Tower Defense (phong cách Kingdom Rush) |
+| **Stack** | Python 3.10+ · Pygame |
+| **Thời gian** | 14 ngày (MVP) |
+| **Nhóm** | 3 thành viên |
+
+Người chơi bảo vệ **Lõi** bằng cách xây tháp trên các **ô xây dựng (build slots)** dọc đường đi. Quái theo **waypoints**, sống sót đến cuối thì trừ máu người chơi. Mục tiêu: sống hết các wave.
 
 ---
 
-## II. Mô tả Trải nghiệm (Gameplay Overview)
+## II. Gameplay (MVP)
 
-**1. Bối cảnh (Lore Concept)**
-Người chơi vào vai một Chỉ huy Chiến lược, chịu trách nhiệm bảo vệ "Lõi Năng Lượng" (Core) – thành trì cuối cùng trên một bản đồ dạng ma trận 2D. Kẻ thù là những làn sóng quái vật liên tục tràn vào, di chuyển men theo lộ trình định sẵn (Waypoints) để phá hủy Lõi. Người chơi đóng vai trò là một "bộ não" điều phối toàn cục thông qua việc xây tháp và tung kỹ năng.
+### Core loop
+1. **Chuẩn bị** — nhìn map, chọn loại tháp, click slot trống để xây (trừ vàng).
+2. **Phòng thủ** — wave spawn, tháp tự khóa mục tiêu và bắn.
+3. **Can thiệp** — nâng cấp / bán tháp; (tuỳ chọn) skill AoE.
 
-**2. Vòng lặp Trải nghiệm (The Core Gameplay Loop)**
-* **Giai đoạn Chuẩn bị (Build Phase):** Thời gian tạm ngưng. Người chơi tính toán chiến thuật, dùng tài nguyên mua và đặt các Trụ phòng thủ (Towers) vào các ô trống hợp lệ trên lưới (Grid).
-* **Giai đoạn Đổ bộ (Defend Phase):** Hàng loạt quái vật xuất hiện. Trụ phòng thủ kích hoạt thuật toán rà quét độc lập, tự động phát hiện kẻ thù lọt vào tầm bắn và khai hỏa.
-* **Giai đoạn Xoay chuyển (Active Intervention):** Người chơi thao tác chuột chọn các "Kỹ năng đặc biệt" (Skills) trên thanh công cụ, click vào bất kỳ tọa độ điểm nóng nào trên bản đồ để dội sát thương diện rộng (AoE), dọn dẹp chiến trường.
+### Nội dung MVP
+| Hệ thống | Chi tiết |
+| :--- | :--- |
+| Map | 1 map: đường đất + waypoints + build slots |
+| Tháp (4 loại) | **Archer** (bắn nhanh), **Mage** (sát thương cao), **Artillery** (AoE), **Barracks** (lính chặn đường) |
+| Quái | Goblin (nhanh/yếu), Armored (giáp), Ogre (tank) |
+| Tài nguyên | Vàng, mạng (lives), đếm wave |
+| UI | HUD (lives / gold / wave), menu chọn tháp, win/lose |
+| Win / Lose | Hết wave → thắng · Lives = 0 → thua |
 
----
-
-## III. Kiến trúc Kỹ thuật (Technical Architecture)
-
-Hệ thống giải quyết 5 yêu cầu kỹ thuật cốt lõi bằng các phương pháp sau:
-
-1. **Vòng đời trò chơi (Game State Machine):** 
-   Trải nghiệm được quản lý bằng bộ máy trạng thái chặt chẽ (`MENU`, `BUILD_PHASE`, `DEFEND_PHASE`). Kết hợp tính toán `Delta Time (dt)` để mọi hoạt ảnh và tốc độ game luôn đồng bộ ở mức 60 FPS bất chấp cấu hình máy.
-2. **Kiến trúc Lưới & Va chạm (Grid & Collision):** 
-   Bản đồ là một mảng 2D. Thuật toán chặn không cho xây tháp đè lên đường đi của quái. Hệ thống va chạm `AABB` tính toán liên tục để viên đạn biết chính xác khi chạm vào quái vật.
-3. **Tối ưu Hàng loạt Thực thể (Sprite Sheets):** 
-   Hàng chục quái vật xuất hiện cùng lúc không làm giật game nhờ kỹ thuật cắt Sprite Sheets từ một ảnh duy nhất bằng `pygame.Surface.subsurface`. Mỗi quái vật là một Object độc lập tự quản lý khung hình (Animation) theo thời gian thực.
-4. **Bắt sự kiện Đa luồng (Event Handling):** 
-   Game rẽ nhánh tinh tế giữa việc nhận diện cú click chuột để xây tháp (logic ma trận tĩnh) và cú click chuột để kích hoạt kỹ năng nổ diện rộng (logic tọa độ vector động).
-5. **Dò mục tiêu (Targeting):** 
-   Các tháp phòng thủ liên tục quét danh sách quái vật, sử dụng công thức tính khoảng cách vector Euclid để khóa mục tiêu gần nhất.
+### Ngoài MVP (nếu còn thời gian)
+- Skill click-to-cast AoE
+- Nhiều map / sprite sheet thật
+- Âm thanh, particle, “KBOOM!” text
 
 ---
 
-## IV. Ma trận Yêu cầu Chức năng (Use Case Matrix)
-
-| Chức năng | Tác nhân | Mô tả hành động (Logic) |
-| :--- | :--- | :--- |
-| **Add** Tower | Người chơi | Click chuột vào ô lưới hợp lệ để đặt tháp phòng thủ mới. |
-| **Edit** Tower | Người chơi | Click vào tháp đã có để nâng cấp chỉ số (tầm bắn, sát thương). |
-| **Delete** Tower | Người chơi | Chọn tháp đang có và gỡ bỏ để thu hồi tài nguyên. |
-| **Cast** Skill | Người chơi | Kích hoạt kỹ năng, click tọa độ để thả sát thương diện rộng. |
-| **Spawn** Wave | Hệ thống | Khởi tạo đợt quái vật di chuyển theo hệ thống Waypoints định sẵn. |
-| **Search** Target | Hệ thống (Tháp)| Thuật toán chạy ngầm liên tục để quét và khóa mục tiêu gần nhất. |
-| **Export** Score | Hệ thống | Trích xuất, lưu trữ dữ liệu điểm số vào file khi kết thúc game.. |
-
----
-
-## V. Cấu trúc Thư mục Dự án
+## III. Kiến trúc kỹ thuật
 
 ```text
-tensor_grid/
-│
-├── main.py           # File gốc, chứa vòng lặp game và State Machine
-├── settings.py       # Chứa các hằng số (FPS, GRID_SIZE, COLORS...)
-├── ui.py             # Class quản lý Menu, Nút bấm và thao tác Kỹ năng
-│
-├── assets/           # Chứa tài nguyên đồ họa và âm thanh
-│   ├── sprites/      # Các dải ảnh Sprite Sheets
-│   └── sounds/       # Nhạc nền và hiệu ứng âm thanh
-│
-└── entities/         # Các đối tượng kế thừa pygame.sprite.Sprite
-    ├── enemy.py      # Xử lý Waypoints, Animation đi bộ
-    ├── tower.py      # Xử lý logic dò mục tiêu, khoảng cách
-    └── bullet.py     # Tính toán hướng bay, va chạm
+┌─────────────────────────────────────────────────────────┐
+│  main.py          → khởi tạo, vòng lặp 60 FPS + dt      │
+│  Game (core)      → State Machine + điều phối hệ thống   │
+└─────────────┬───────────────────────────────────────────┘
+              │
+     ┌────────┼────────┬──────────────┐
+     ▼        ▼        ▼              ▼
+  Map/Path  Waves   Combat         UI/HUD
+  Slots     Spawn   Targeting      Menus
+            Gold    Projectiles    Build picker
+            Lives   Barracks block
+```
+
+### Nguyên tắc thiết kế
+1. **State Machine** — `MENU` → `PLAYING` → `WAVE_CLEAR` / `WIN` / `LOSE`
+2. **Delta time (`dt`)** — mọi chuyển động/animation nhân `dt`, không phụ thuộc FPS máy
+3. **Data-driven** — chỉ số tháp/quái/wave nằm trong `data/*.json`
+4. **Sprite groups** — `enemies`, `towers`, `projectiles`, `soldiers` (Pygame `sprite.Group`)
+5. **Targeting** — khoảng cách Euclid trong tầm; Barracks dùng lính đứng trên path để chặn
+6. **Va chạm** — đạn vs quái: `colliderect` / khoảng cách; range tháp: circle check
+
+---
+
+## IV. Phân công 3 thành viên
+
+Ownership rõ ràng theo **module**; giao diện giữa các phần là API công khai (class/method), không sửa lung tung file của người khác.
+
+### Member A — Core & Map *(Owner: `src/core`, `data/maps`)*
+| Trách nhiệm | File chính |
+| :--- | :--- |
+| Game loop, state machine, settings | `main.py`, `core/game.py`, `core/settings.py` |
+| Map, waypoints, build slots | `core/map.py`, `data/maps/level_01.json` |
+| Wave spawn, gold, lives, win/lose | `systems/wave_manager.py`, `systems/economy.py` |
+| Điều phối update/draw | `core/game.py` |
+
+**Deliverable ngày 7:** map chạy được, wave spawn theo path, trừ lives khi quái thoát.
+
+### Member B — Entities & Combat *(Owner: `src/entities`, `src/systems/combat`)*
+| Trách nhiệm | File chính |
+| :--- | :--- |
+| Enemy di chuyển theo waypoints + HP bar | `entities/enemy.py` |
+| 4 loại tháp + nâng cấp cơ bản | `entities/tower.py` |
+| Đạn / AoE | `entities/projectile.py` |
+| Barracks soldiers chặn path | `entities/soldier.py` |
+| Targeting & damage | `systems/combat.py` |
+
+**Deliverable ngày 7:** archer + mage bắn chết quái; artillery AoE; barracks block cơ bản.
+
+### Member C — UI, Data & Assets *(Owner: `src/ui`, `data/*.json`, `assets/`)*
+| Trách nhiệm | File chính |
+| :--- | :--- |
+| HUD (heart / gold / wave) | `ui/hud.py` |
+| Menu chính, build bar, win/lose | `ui/menu.py`, `ui/build_menu.py` |
+| Load JSON + placeholder art | `utils/assets.py`, `data/towers.json`, `data/enemies.json`, `data/waves.json` |
+| (Tuỳ chọn) SFX / VFX text | `assets/sounds/`, `ui/fx.py` |
+
+**Deliverable ngày 7:** HUD + chọn tháp + click slot để build; màn win/lose.
+
+### Quy ước làm việc nhóm
+- **Branch:** `feature/a-core`, `feature/b-combat`, `feature/c-ui`
+- **Không** sửa file ngoài ownership trừ khi PR đã agree API
+- **API ổn định sớm** (xem mục V) — viết stub trước, implement sau
+- Mỗi ngày merge vào `main` khi build vẫn chạy (`python main.py`)
+
+---
+
+## V. API giao tiếp giữa members (ổn định sớm)
+
+```python
+# Member A cung cấp
+map.get_waypoints() -> list[tuple[float, float]]
+map.get_build_slots() -> list[BuildSlot]
+economy.try_spend(cost) -> bool
+economy.add_gold(amount)
+economy.lose_life(n=1) -> bool   # True nếu còn sống
+wave_manager.update(dt)          # spawn enemies vào group
+
+# Member B cung cấp
+Enemy(path, enemy_id, data)
+Tower.create(tower_id, slot, data) -> Tower
+tower.update(dt, enemies) -> list[Projectile] | None
+projectile.update(dt, enemies)
+
+# Member C cung cấp
+hud.draw(surface, lives, gold, wave_index, wave_total)
+build_menu.selected_tower_id -> str | None
+build_menu.handle_event(event)
+assets.get_image(name) -> Surface
+```
+
+---
+
+## VI. Cấu trúc thư mục
+
+```text
+ltnc/
+├── main.py                 # Entry point
+├── requirements.txt
+├── readme.md
+├── data/
+│   ├── towers.json         # Chỉ số 4 loại tháp
+│   ├── enemies.json        # Goblin / Armored / Ogre
+│   ├── waves.json          # Thành phần từng wave
+│   └── maps/
+│       └── level_01.json   # Waypoints + build slots
+├── assets/
+│   ├── sprites/
+│   ├── sounds/
+│   └── maps/
+└── src/
+    ├── core/               # [A] engine, map, settings
+    ├── entities/           # [B] enemy, tower, projectile, soldier
+    ├── systems/            # [A/B] wave, economy, combat
+    ├── ui/                 # [C] hud, menus
+    └── utils/              # [C] assets, helpers
+```
+
+---
+
+## VII. Lịch 14 ngày (gợi ý)
+
+| Ngày | A — Core | B — Combat | C — UI/Data |
+| :---: | :--- | :--- | :--- |
+| 1–2 | Scaffold, settings, state machine | Stub Enemy/Tower | JSON schema + placeholder sprites |
+| 3–4 | Map + waypoints + slots | Di chuyển enemy + HP | HUD + build menu UI |
+| 5–6 | Wave manager + economy | Archer/Mage + projectile | Click slot → build (gọi economy) |
+| 7 | Checkpoint: demo playable | Artillery AoE | Win/Lose screens |
+| 8–9 | Barracks slot & path block hook | Barracks soldiers | Polish HUD / chọn tháp |
+| 10–11 | Win condition + balance waves | Upgrade / sell hooks | Sell/upgrade UI |
+| 12–13 | Bugfix, 60 FPS | Balance damage/range | Art/SFX nhẹ |
+| 14 | Demo + báo cáo | Demo + báo cáo | Demo + báo cáo |
+
+---
+
+## VIII. Chạy dự án
+
+```bash
+python -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python main.py
+```
+
+### Điều khiển MVP
+| Phím / chuột | Hành động |
+| :--- | :--- |
+| `1`–`4` | Chọn Archer / Mage / Artillery / Barracks |
+| Click slot xanh | Xây tháp (nếu đủ vàng) |
+| Click tháp | (sau) nâng cấp / bán |
+| `SPACE` | Bắt đầu wave tiếp theo |
+| `ESC` | Về menu |
+
+---
+
+## IX. Use case matrix
+
+| Chức năng | Actor | Logic |
+| :--- | :--- | :--- |
+| Build Tower | Player | Chọn loại → click slot trống → trừ vàng |
+| Upgrade Tower | Player | Click tháp → trả vàng → tăng chỉ số |
+| Sell Tower | Player | Gỡ tháp → hoàn một phần vàng |
+| Spawn Wave | System | Đọc `waves.json`, spawn theo delay |
+| Path Follow | System | Enemy nội suy giữa các waypoints |
+| Target Search | Tower | Quét enemy trong range, khóa gần nhất / đầu path |
+| Barracks Block | Soldier | Đứng trên path, kéo enemy vào melee |
+| Export Score | System | Ghi điểm vào file khi win/lose |

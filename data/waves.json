@@ -1,0 +1,41 @@
+{
+  "waves": [
+    {
+      "delay_between": 0.8,
+      "enemies": [
+        {"type": "goblin", "count": 6}
+      ]
+    },
+    {
+      "delay_between": 0.7,
+      "enemies": [
+        {"type": "goblin", "count": 8},
+        {"type": "armored", "count": 2}
+      ]
+    },
+    {
+      "delay_between": 0.65,
+      "enemies": [
+        {"type": "goblin", "count": 6},
+        {"type": "armored", "count": 4},
+        {"type": "ogre", "count": 1}
+      ]
+    },
+    {
+      "delay_between": 0.55,
+      "enemies": [
+        {"type": "armored", "count": 6},
+        {"type": "ogre", "count": 2},
+        {"type": "goblin", "count": 10}
+      ]
+    },
+    {
+      "delay_between": 0.5,
+      "enemies": [
+        {"type": "goblin", "count": 12},
+        {"type": "armored", "count": 6},
+        {"type": "ogre", "count": 3}
+      ]
+    }
+  ]
+}

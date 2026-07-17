@@ -1,0 +1,29 @@
+{
+  "goblin": {
+    "name": "Goblin",
+    "hp": 40,
+    "speed": 70,
+    "armor": 0,
+    "reward": 8,
+    "radius": 12,
+    "color": [60, 160, 60]
+  },
+  "armored": {
+    "name": "Armored",
+    "hp": 90,
+    "speed": 45,
+    "armor": 4,
+    "reward": 14,
+    "radius": 14,
+    "color": [100, 110, 140]
+  },
+  "ogre": {
+    "name": "Ogre",
+    "hp": 220,
+    "speed": 32,
+    "armor": 2,
+    "reward": 28,
+    "radius": 20,
+    "color": [140, 70, 50]
+  }
+}
