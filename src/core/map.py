@@ -4,12 +4,43 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Optional
 
 import pygame
 
 from src.core.settings import DATA_DIR, Settings
+
+
+def _smooth_path(points: list[pygame.Vector2], samples_per_segment: int = 16) -> list[pygame.Vector2]:
+    """Catmull-Rom spline through the given waypoints: rounds every corner into a curve
+    while still passing exactly through each original point (used for both movement and drawing,
+    so enemies always walk exactly along the drawn road)."""
+    if len(points) < 3:
+        return list(points)
+
+    padded = [points[0], *points, points[-1]]
+    smoothed: list[pygame.Vector2] = []
+    for i in range(1, len(padded) - 2):
+        p0, p1, p2, p3 = padded[i - 1], padded[i], padded[i + 1], padded[i + 2]
+        for step in range(samples_per_segment):
+            t = step / samples_per_segment
+            t2 = t * t
+            t3 = t2 * t
+            x = 0.5 * (
+                2 * p1.x
+                + (-p0.x + p2.x) * t
+                + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2
+                + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3
+            )
+            y = 0.5 * (
+                2 * p1.y
+                + (-p0.y + p2.y) * t
+                + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2
+                + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3
+            )
+            smoothed.append(pygame.Vector2(x, y))
+    smoothed.append(points[-1])
+    return smoothed
 
 
 @dataclass
@@ -42,7 +73,7 @@ class GameMap:
         with path.open(encoding="utf-8") as f:
             raw = json.load(f)
 
-        waypoints = [pygame.Vector2(x, y) for x, y in raw["waypoints"]]
+        waypoints = _smooth_path([pygame.Vector2(x, y) for x, y in raw["waypoints"]])
         slots = [
             BuildSlot(id=s["id"], pos=pygame.Vector2(s["x"], s["y"]))
             for s in raw["build_slots"]
@@ -72,30 +103,108 @@ class GameMap:
         return None
 
     _DECORATIONS = (
-        # (center_x, center_y, size, relative path under elements/)
-        (80, 80, 56, "Terrain/Resources/Wood/Trees/Tree1.png"),
-        (900, 520, 60, "Terrain/Resources/Wood/Trees/Tree3.png"),
-        (480, 560, 44, "Terrain/Decorations/Bushes/Bushe2.png"),
-        (860, 80, 40, "Terrain/Decorations/Rocks/Rock3.png"),
+        # (center_x, center_y, size, relative path under elements/, animation fps, time offset)
+        # fps=0 -> static prop; fps>0 -> looping animation (tree sway, grazing sheep, ...)
+        (80, 80, 56, "Terrain/Resources/Wood/Trees/Tree1.png", 3.0, 0.0),
+        (900, 520, 60, "Terrain/Resources/Wood/Trees/Tree3.png", 3.0, 1.2),
+        (480, 560, 44, "Terrain/Decorations/Bushes/Bushe2.png", 3.5, 0.4),
+        (860, 80, 40, "Terrain/Decorations/Rocks/Rock3.png", 0.0, 0.0),
+        (40, 200, 38, "Terrain/Decorations/Bushes/Bushe1.png", 3.5, 0.9),
+        (180, 40, 34, "Terrain/Decorations/Rocks/Rock2.png", 0.0, 0.0),
+        (620, 50, 36, "Terrain/Resources/Wood/Trees/Tree2.png", 3.0, 2.0),
+        (30, 460, 34, "Terrain/Decorations/Rocks/Rock4.png", 0.0, 0.0),
+        (150, 580, 40, "Terrain/Decorations/Bushes/Bushe4.png", 3.5, 1.7),
+        (860, 420, 42, "Terrain/Resources/Meat/Sheep/Sheep_Idle.png", 4.0, 0.5),
+        (760, 560, 30, "Terrain/Resources/Gold/Gold Stones/Gold Stone 2.png", 0.0, 0.0),
+        (430, 30, 26, "Terrain/Resources/Gold/Gold Stones/Gold Stone 4.png", 0.0, 0.0),
     )
 
-    def draw(self, surface: pygame.Surface, assets=None) -> None:
-        surface.fill(self.background_color)
-        if len(self.waypoints) >= 2:
-            points = [(int(p.x), int(p.y)) for p in self.waypoints]
-            pygame.draw.lines(surface, self.path_color, False, points, self.path_width)
-            # softer edge
-            pygame.draw.lines(surface, (140, 100, 50), False, points, max(2, self.path_width // 6))
+    # small rocks bordering the path, alternating sides, cycled for variety
+    _PATH_ROCKS = (
+        "Terrain/Decorations/Rocks/Rock1.png",
+        "Terrain/Decorations/Rocks/Rock2.png",
+        "Terrain/Decorations/Rocks/Rock4.png",
+    )
 
-        # decorations: real Tiny Swords sprites, falling back to a green blob
-        for cx, cy, size, rel_path in self._DECORATIONS:
-            img = assets.get_decoration(rel_path, size) if assets else None
+    def draw(self, surface: pygame.Surface, assets=None, mouse_pos: tuple[int, int] | None = None) -> None:
+        surface.fill(self.background_color)
+        self._draw_path(surface, assets)
+
+        # decorations: real Tiny Swords sprites (some animated), falling back to a green blob
+        for cx, cy, size, rel_path, fps, offset in self._DECORATIONS:
+            img = assets.get_decoration(rel_path, size, fps, offset) if assets else None
             if img is not None:
                 surface.blit(img, img.get_rect(center=(cx, cy)))
             else:
                 pygame.draw.circle(surface, (40, 100, 40), (cx, cy), size // 2)
 
         for slot in self.slots:
-            color = Settings.SLOT_OCCUPIED if slot.occupied else Settings.SLOT_FREE
-            pygame.draw.circle(surface, color, (int(slot.pos.x), int(slot.pos.y)), slot.radius)
-            pygame.draw.circle(surface, (20, 40, 20), (int(slot.pos.x), int(slot.pos.y)), slot.radius, 2)
+            self._draw_slot(surface, slot, mouse_pos)
+
+    @staticmethod
+    def _draw_thick_polyline(surface: pygame.Surface, points, color, width: int) -> None:
+        """pygame.draw.lines leaves a notch at sharp joints on thick lines; patch each
+        joint with a filled circle so curved/angled paths render as one solid ribbon."""
+        pygame.draw.lines(surface, color, False, points, width)
+        radius = width // 2
+        for p in points:
+            pygame.draw.circle(surface, color, p, radius)
+
+    def _draw_path(self, surface: pygame.Surface, assets) -> None:
+        if len(self.waypoints) < 2:
+            return
+        points = [(int(p.x), int(p.y)) for p in self.waypoints]
+        w = self.path_width
+
+        # layered dirt road: dark border -> base color -> worn lighter center track
+        self._draw_thick_polyline(surface, points, (95, 68, 40), w + 8)
+        self._draw_thick_polyline(surface, points, self.path_color, w)
+        self._draw_thick_polyline(surface, points, (208, 178, 122), max(4, w // 3))
+
+        self._scatter_path_rocks(surface, points, w, assets)
+
+    def _scatter_path_rocks(self, surface: pygame.Surface, points, path_width: int, assets) -> None:
+        if assets is None:
+            return
+        spacing = 150
+        offset = path_width / 2 + 14
+        side = 1
+        idx = 0
+        carry = 0.0
+        for a, b in zip(points, points[1:]):
+            a_v, b_v = pygame.Vector2(a), pygame.Vector2(b)
+            seg = b_v - a_v
+            length = seg.length()
+            if length < 1:
+                continue
+            direction = seg.normalize()
+            perp = pygame.Vector2(-direction.y, direction.x)
+            dist = spacing - carry
+            while dist < length:
+                point = a_v + direction * dist
+                pos = point + perp * (offset * side)
+                img = assets.get_decoration(self._PATH_ROCKS[idx % len(self._PATH_ROCKS)], 20)
+                if img is not None:
+                    surface.blit(img, img.get_rect(center=(int(pos.x), int(pos.y))))
+                idx += 1
+                side *= -1
+                dist += spacing
+            carry = length - (dist - spacing)
+
+    def _draw_slot(self, surface: pygame.Surface, slot: BuildSlot, mouse_pos) -> None:
+        cx, cy, r = int(slot.pos.x), int(slot.pos.y), slot.radius
+        hovered = not slot.occupied and mouse_pos is not None and slot.contains(mouse_pos)
+
+        if slot.occupied:
+            pad_color = Settings.SLOT_OCCUPIED
+        elif hovered:
+            pad_color = Settings.SLOT_HOVER
+        else:
+            pad_color = Settings.SLOT_FREE
+
+        pygame.draw.circle(surface, (35, 28, 18), (cx, cy), r + 4)       # ground shadow
+        pygame.draw.circle(surface, (120, 95, 60), (cx, cy), r + 1)      # wood/stone foundation ring
+        pygame.draw.circle(surface, pad_color, (cx, cy), r - 3)          # state pad
+        pygame.draw.circle(surface, (20, 40, 20), (cx, cy), r, 2)        # outline
+        if hovered:
+            pygame.draw.circle(surface, Settings.SLOT_HOVER, (cx, cy), r + 6, 2)

@@ -47,7 +47,9 @@ class Game:
         self.towers = pygame.sprite.Group()
         self.projectiles = pygame.sprite.Group()
         self.soldiers = pygame.sprite.Group()
+        self.effects = pygame.sprite.Group()
         self.selected_tower: Tower | None = None
+        self._upgrade_button_rect: pygame.Rect | None = None
 
         self._score_path = Path(__file__).resolve().parents[2] / "score.txt"
 
@@ -58,7 +60,9 @@ class Game:
         self.towers.empty()
         self.projectiles.empty()
         self.soldiers.empty()
+        self.effects.empty()
         self.selected_tower = None
+        self._upgrade_button_rect = None
 
         for slot in self.level.slots:
             slot.occupied = False
@@ -69,6 +73,7 @@ class Game:
             waypoints=self.level.get_waypoints(),
             enemy_group=self.enemies,
             assets=self.assets,
+            effects_group=self.effects,
         )
         self.waves.on_enemy_escaped = self._on_enemy_escaped
         self.build_menu = BuildMenu(self.assets.towers)
@@ -115,6 +120,8 @@ class Game:
                     continue
                 if event.key == pygame.K_SPACE:
                     self.waves.start_next_wave()
+                if event.key == pygame.K_u:
+                    self._upgrade_selected_tower()
             self.build_menu.handle_event(event)
 
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
@@ -122,6 +129,10 @@ class Game:
 
     def _handle_play_click(self, pos: tuple[int, int]) -> None:
         assert self.level and self.economy and self.build_menu
+
+        if self._upgrade_button_rect is not None and self._upgrade_button_rect.collidepoint(pos):
+            self._upgrade_selected_tower()
+            return
 
         # Ignore clicks on build bar
         if pos[1] >= Settings.SCREEN_HEIGHT - 78:
@@ -153,6 +164,40 @@ class Game:
             self.soldiers.add(s)
         self.selected_tower = tower
 
+    def _draw_upgrade_button(self) -> pygame.Rect | None:
+        tower = self.selected_tower
+        if tower is None:
+            return None
+        assert self.economy is not None
+
+        if tower.can_upgrade():
+            cost = tower.upgrade_cost()
+            label = f"Upgrade  ({cost}g)"
+            affordable = self.economy.gold >= cost
+            bg = (55, 130, 70) if affordable else (90, 55, 55)
+        else:
+            label = "MAX LEVEL"
+            bg = (70, 70, 80)
+
+        text = self.hud.small.render(label, True, Settings.WHITE)
+        rect = pygame.Rect(0, 0, text.get_width() + 24, text.get_height() + 12)
+        rect.midbottom = (int(tower.pos.x), tower.rect.top - 8)
+        rect.clamp_ip(self.screen.get_rect())
+
+        pygame.draw.rect(self.screen, bg, rect, border_radius=6)
+        pygame.draw.rect(self.screen, (20, 20, 20), rect, 2, border_radius=6)
+        self.screen.blit(text, (rect.x + 12, rect.y + 6))
+        return rect
+
+    def _upgrade_selected_tower(self) -> None:
+        assert self.economy is not None
+        tower = self.selected_tower
+        if tower is None or not tower.can_upgrade():
+            return
+        if not self.economy.try_spend(tower.upgrade_cost()):
+            return
+        tower.upgrade()
+
     def _update(self, dt: float) -> None:
         if self.state != GameState.PLAYING:
             return
@@ -169,7 +214,7 @@ class Game:
 
         # Towers + projectiles
         for tower in self.towers:
-            gold = tower.update(dt, self.enemies, self.projectiles, self.soldiers)
+            gold = tower.update(dt, self.enemies, self.projectiles, self.soldiers, self.effects)
             if gold:
                 self.economy.add_gold(gold)
                 self.economy.add_score(gold)
@@ -179,6 +224,8 @@ class Game:
             if getattr(proj, "gold_earned", 0):
                 self.economy.add_gold(proj.gold_earned)
                 self.economy.add_score(proj.gold_earned)
+
+        self.effects.update(dt)
 
         if self.waves.state == WaveState.COMPLETE and len(self.enemies) == 0:
             self.state = GameState.WIN
@@ -190,7 +237,7 @@ class Game:
             return
 
         assert self.level and self.economy and self.waves and self.build_menu
-        self.level.draw(self.screen, self.assets)
+        self.level.draw(self.screen, self.assets, pygame.mouse.get_pos())
 
         if self.selected_tower is not None:
             self.selected_tower.draw_range(self.screen)
@@ -201,12 +248,23 @@ class Game:
         for enemy in self.enemies:
             enemy.draw_hp(self.screen)
         self.projectiles.draw(self.screen)
+        self.effects.draw(self.screen)
+
+        self._upgrade_button_rect = self._draw_upgrade_button()
 
         hint = ""
         if self.waves.state == WaveState.IDLE:
             hint = "Press SPACE to start the next wave"
         elif self.waves.state == WaveState.SPAWNING:
             hint = "Incoming!"
+
+        if self.selected_tower is not None:
+            tower = self.selected_tower
+            name = tower.data.get("name", tower.tower_id)
+            if tower.can_upgrade():
+                hint = f"{name} Lv.{tower.level} — press U to upgrade ({tower.upgrade_cost()}g)"
+            else:
+                hint = f"{name} Lv.{tower.level} (MAX)"
 
         self.hud.draw(
             self.screen,

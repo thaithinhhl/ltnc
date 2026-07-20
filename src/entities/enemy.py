@@ -2,7 +2,14 @@
 
 from __future__ import annotations
 
+import random
+
 import pygame
+
+from src.core.settings import Settings
+from src.entities.effect import Effect
+
+_DEATH_EFFECT = "Particle FX/Dust_02.png"
 
 
 class Enemy(pygame.sprite.Sprite):
@@ -12,6 +19,7 @@ class Enemy(pygame.sprite.Sprite):
         data: dict,
         waypoints: list[pygame.Vector2],
         assets=None,
+        effects_group=None,
     ) -> None:
         super().__init__()
         self.enemy_id = enemy_id
@@ -26,6 +34,9 @@ class Enemy(pygame.sprite.Sprite):
         self.faction = data.get("faction")
         self.unit = data.get("unit")
         self.assets = assets
+        self.effects_group = effects_group
+        self._anim_offset = random.uniform(0.0, 5.0)
+        self._facing_left = False
 
         self.waypoints = [pygame.Vector2(p) for p in waypoints]
         self.wp_index = 0
@@ -34,23 +45,31 @@ class Enemy(pygame.sprite.Sprite):
         self.alive_flag = True
         self.blocked_by: object | None = None  # Soldier engagement
 
-        size = self.radius * 2
+        # sprite is drawn larger than the gameplay hit radius, purely for visibility
+        size = max(1, int(self.radius * 2 * Settings.UNIT_SPRITE_SCALE))
+        self._sprite_size = size
         self._fallback = pygame.Surface((size, size), pygame.SRCALPHA)
-        pygame.draw.circle(self._fallback, self.color, (self.radius, self.radius), self.radius)
-        pygame.draw.circle(self._fallback, (20, 20, 20), (self.radius, self.radius), self.radius, 2)
+        pygame.draw.circle(self._fallback, self.color, (size // 2, size // 2), size // 2)
+        pygame.draw.circle(self._fallback, (20, 20, 20), (size // 2, size // 2), size // 2, 2)
 
-        self.image = self._current_sprite(size)
+        self.image = self._current_sprite(size, "Idle")
         self.rect = self.image.get_rect(center=self.pos)
 
-    def _current_sprite(self, size: int) -> pygame.Surface:
+    def _current_sprite(self, size: int, anim: str) -> pygame.Surface:
         if self.assets and self.faction and self.unit:
-            sprite = self.assets.get_unit_frame(self.faction, self.unit, "Idle", size)
+            fps = 10.0 if anim == "Run" else 6.0
+            sprite = self.assets.get_unit_frame(
+                self.faction, self.unit, anim, size, fps=fps, flip=self._facing_left, time_offset=self._anim_offset
+            )
             if sprite is not None:
                 return sprite
         return self._fallback
 
     def kill_reward(self) -> None:
         self.alive_flag = False
+        if self.assets is not None and self.effects_group is not None:
+            effect = Effect(self.pos, _DEATH_EFFECT, self.assets, size=max(24, int(self.radius * 2.2)), fps=20.0)
+            self.effects_group.add(effect)
         self.kill()
 
     def reach_end(self) -> bool:
@@ -60,18 +79,19 @@ class Enemy(pygame.sprite.Sprite):
         if not self.alive_flag:
             return
 
-        self.image = self._current_sprite(self.radius * 2)
-
         blocked = self.blocked_by is not None and getattr(self.blocked_by, "alive_flag", False)
         finished = self.wp_index >= len(self.waypoints) - 1
+        moving = not blocked and not finished
 
-        if not blocked and not finished:
+        if moving:
             target = self.waypoints[self.wp_index + 1]
             direction = target - self.pos
             dist = direction.length()
             if dist < 1e-3:
                 self.wp_index += 1
             else:
+                if abs(direction.x) > 1e-2:
+                    self._facing_left = direction.x < 0
                 step = self.speed * dt
                 if step >= dist:
                     self.pos = pygame.Vector2(target)
@@ -83,15 +103,16 @@ class Enemy(pygame.sprite.Sprite):
                     traveled = (self.pos - self.waypoints[self.wp_index]).length()
                     self.path_progress = self.wp_index + (traveled / segment if segment else 0)
 
+        self.image = self._current_sprite(self._sprite_size, "Run" if moving else "Idle")
         self.rect = self.image.get_rect(center=(int(self.pos.x), int(self.pos.y)))
 
     def draw_hp(self, surface: pygame.Surface) -> None:
         if self.hp >= self.max_hp:
             return
-        bar_w = max(20, self.radius * 2)
+        bar_w = max(20, self._sprite_size)
         bar_h = 4
         x = int(self.pos.x - bar_w / 2)
-        y = int(self.pos.y - self.radius - 10)
+        y = int(self.pos.y - self._sprite_size // 2 - 10)
         ratio = max(0.0, self.hp / self.max_hp)
         pygame.draw.rect(surface, (40, 40, 40), (x, y, bar_w, bar_h))
         color = (80, 200, 80) if ratio > 0.4 else (220, 70, 70)

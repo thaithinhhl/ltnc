@@ -2,9 +2,15 @@
 
 from __future__ import annotations
 
+import random
+
 import pygame
 
+from src.core.settings import Settings
+from src.entities.effect import Effect
 from src.systems.combat import apply_damage
+
+_HIT_EFFECT = "Particle FX/Dust_02.png"
 
 
 class Soldier(pygame.sprite.Sprite):
@@ -34,29 +40,42 @@ class Soldier(pygame.sprite.Sprite):
         self.assets = assets
         self.faction = faction
         self.unit = unit
+        self._anim_offset = random.uniform(0.0, 5.0)
+        self._facing_left = False
+        self._swing_count = 0
 
-        size = self.radius * 2
+        # sprite is drawn larger than the gameplay hit radius, purely for visibility
+        size = max(1, int(self.radius * 2 * Settings.UNIT_SPRITE_SCALE))
+        self._sprite_size = size
         self._fallback = pygame.Surface((size, size), pygame.SRCALPHA)
-        pygame.draw.circle(self._fallback, (220, 210, 160), (self.radius, self.radius), self.radius - 1)
-        pygame.draw.circle(self._fallback, (60, 50, 30), (self.radius, self.radius), self.radius - 1, 2)
+        pygame.draw.circle(self._fallback, (220, 210, 160), (size // 2, size // 2), size // 2 - 1)
+        pygame.draw.circle(self._fallback, (60, 50, 30), (size // 2, size // 2), size // 2 - 1, 2)
 
-        self.image = self._current_sprite(size)
+        self.image = self._current_sprite(size, "Idle")
         self.rect = self.image.get_rect(center=self.pos)
 
-    def _current_sprite(self, size: int) -> pygame.Surface:
+    def _current_sprite(self, size: int, anim: str) -> pygame.Surface:
         if self.assets and self.faction and self.unit:
-            sprite = self.assets.get_unit_frame(self.faction, self.unit, "Idle", size)
+            fps = {"Run": 10.0, "Attack1": 12.0, "Attack2": 12.0}.get(anim, 6.0)
+            sprite = self.assets.get_unit_frame(
+                self.faction, self.unit, anim, size, fps=fps, flip=self._facing_left, time_offset=self._anim_offset
+            )
             if sprite is not None:
                 return sprite
+            if anim != "Idle":
+                sprite = self.assets.get_unit_frame(
+                    self.faction, self.unit, "Idle", size, fps=6.0, flip=self._facing_left, time_offset=self._anim_offset
+                )
+                if sprite is not None:
+                    return sprite
         return self._fallback
 
-    def update(self, dt: float, enemies: pygame.sprite.Group) -> int:
+    def update(self, dt: float, enemies: pygame.sprite.Group, effects_group=None) -> int:
         """Returns gold earned if this soldier killed something."""
         gold = 0
         if not self.alive_flag:
             return 0
 
-        self.image = self._current_sprite(self.radius * 2)
         self._cooldown = max(0.0, self._cooldown - dt)
 
         # Drop dead/invalid target
@@ -73,14 +92,23 @@ class Soldier(pygame.sprite.Sprite):
             if self.target is not None:
                 self.target.blocked_by = self
 
+        anim = "Idle"
+        landed_hit = False
+
         if self.target is not None:
-            # Stay near enemy
             direction = self.target.pos - self.pos
+            if abs(direction.x) > 1e-2:
+                self._facing_left = direction.x < 0
             if direction.length() > 12:
                 self.pos += direction.normalize() * 60 * dt
+                anim = "Run"
+            else:
+                anim = "Attack1" if self._swing_count % 2 == 0 else "Attack2"
             if self._cooldown <= 0:
                 gold = apply_damage(self.target, self.damage)
                 self._cooldown = self.attack_rate
+                self._swing_count += 1
+                landed_hit = True
                 # Enemy hits back lightly
                 self.hp -= 4
                 if self.hp <= 0:
@@ -89,9 +117,17 @@ class Soldier(pygame.sprite.Sprite):
             # Return home
             home_dir = self.home - self.pos
             if home_dir.length() > 2:
+                if abs(home_dir.x) > 1e-2:
+                    self._facing_left = home_dir.x < 0
                 self.pos += home_dir.normalize() * 50 * dt
+                anim = "Run"
 
+        self.image = self._current_sprite(self._sprite_size, anim)
         self.rect = self.image.get_rect(center=(int(self.pos.x), int(self.pos.y)))
+
+        if landed_hit and effects_group is not None and self.assets is not None and self.target is not None:
+            effects_group.add(Effect(self.target.pos, _HIT_EFFECT, self.assets, size=22, fps=20.0))
+
         return gold
 
     def _acquire(self, enemies: pygame.sprite.Group):

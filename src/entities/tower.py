@@ -8,8 +8,19 @@ from src.entities.projectile import Projectile
 from src.entities.soldier import Soldier
 from src.systems.combat import find_target
 
+# projectile kind -> (Particle FX relative path, size, fps) played on impact
+IMPACT_EFFECTS = {
+    "arrow": ("Particle FX/Dust_01.png", 28, 18.0),
+    "bolt": ("Particle FX/Fire_01.png", 34, 16.0),
+    "bomb": ("Particle FX/Explosion_01.png", 72, 18.0),
+}
+
 
 class Tower(pygame.sprite.Sprite):
+    MAX_LEVEL = 3
+    # level -> faction skin: towers visibly re-skin as they level up
+    LEVEL_FACTIONS = {1: "Black", 2: "Blue", 3: "Yellow"}
+
     def __init__(self, tower_id: str, data: dict, slot, assets=None) -> None:
         super().__init__()
         self.tower_id = tower_id
@@ -26,14 +37,13 @@ class Tower(pygame.sprite.Sprite):
         self.is_barracks = bool(data.get("barracks", False))
         self.color = tuple(data.get("color", (120, 120, 120)))
         self.cost = int(data["cost"])
-        self.faction = data.get("faction")
+        self.faction = self.LEVEL_FACTIONS[self.level]
         self.building = data.get("building")
 
         self._cooldown = 0.0
         self.soldiers: list[Soldier] = []
 
-        self.image = self._build_image()
-        self.rect = self.image.get_rect(center=self.pos)
+        self._refresh_image()
 
         if self.is_barracks:
             self._spawn_soldiers()
@@ -49,6 +59,12 @@ class Tower(pygame.sprite.Sprite):
         pygame.draw.rect(surf, self.color, (4, 4, size - 8, size - 8), border_radius=6)
         pygame.draw.rect(surf, (20, 20, 20), (4, 4, size - 8, size - 8), 2, border_radius=6)
         return surf
+
+    def _refresh_image(self) -> None:
+        self.image = self._build_image()
+        # centered on the slot, nudged up slightly so the building doesn't look sunken
+        nudge = int(self.image.get_height() * 0.12)
+        self.rect = self.image.get_rect(center=(int(self.pos.x), int(self.pos.y) - nudge))
 
     @classmethod
     def create(cls, tower_id: str, slot, tower_catalog: dict, assets=None) -> "Tower":
@@ -72,12 +88,28 @@ class Tower(pygame.sprite.Sprite):
             )
             self.soldiers.append(soldier)
 
-    def upgrade(self) -> None:
+    def can_upgrade(self) -> bool:
+        return self.level < self.MAX_LEVEL
+
+    def upgrade_cost(self) -> int:
+        base = int(self.data.get("upgrade_cost", 50))
+        return base * self.level
+
+    def upgrade(self) -> bool:
+        """Level up (max 3): faster fire rate + a bit more damage/range, and a Black -> Blue -> Yellow re-skin."""
+        if not self.can_upgrade():
+            return False
         self.level += 1
-        self.damage *= 1.35
-        self.range *= 1.08
+        self.damage *= 1.2
+        self.range *= 1.06
         if self.fire_rate > 0:
-            self.fire_rate = max(0.25, self.fire_rate * 0.9)
+            self.fire_rate = max(0.15, self.fire_rate * 0.8)
+
+        self.faction = self.LEVEL_FACTIONS.get(self.level, self.faction)
+        self._refresh_image()
+        for soldier in self.soldiers:
+            soldier.faction = self.faction
+        return True
 
     def sell_value(self) -> int:
         refund = float(self.data.get("sell_refund", 0.5))
@@ -89,6 +121,7 @@ class Tower(pygame.sprite.Sprite):
         enemies: pygame.sprite.Group,
         projectile_group: pygame.sprite.Group,
         soldier_group: pygame.sprite.Group,
+        effects_group: pygame.sprite.Group | None = None,
     ) -> int:
         """Update tower. Returns gold earned this frame (from soldiers/kills)."""
         gold = 0
@@ -101,7 +134,7 @@ class Tower(pygame.sprite.Sprite):
                     soldier_group.add(s)
             for s in list(self.soldiers):
                 if s.alive_flag:
-                    gold += s.update(dt, enemies)
+                    gold += s.update(dt, enemies, effects_group)
             return gold
 
         if self._cooldown > 0 or self.fire_rate <= 0:
@@ -131,6 +164,9 @@ class Tower(pygame.sprite.Sprite):
             aoe_radius=self.aoe_radius,
             radius=6 if self.aoe_radius else 4,
             image=sprite,
+            assets=self.assets,
+            effects_group=effects_group,
+            impact_effect=IMPACT_EFFECTS.get(proj_kind),
         )
         projectile_group.add(proj)
         self._cooldown = self.fire_rate

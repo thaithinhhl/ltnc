@@ -26,6 +26,8 @@ class Settings:
     SLOT_OCCUPIED = (60, 80, 60)
     RANGE_RING = (80, 140, 220, 60)
 
+    UNIT_SPRITE_SCALE = 2.0  # enemy/soldier art drawn larger than their gameplay hit radius
+
     DEFAULT_MAP = "level_01"
     FONT_NAME = None  # pygame default
     FONT_SIZE = 22

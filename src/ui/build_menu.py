@@ -62,5 +62,9 @@ class BuildMenu:
             self._buttons.append((rect, tid))
             x += 162
 
-        tip = self.small.render("SPACE: next wave  |  Click green slot to build  |  ESC: menu", True, (180, 190, 200))
+        tip = self.small.render(
+            "SPACE: next wave  |  Click green slot to build  |  Click tower + U: upgrade  |  ESC: menu",
+            True,
+            (180, 190, 200),
+        )
         surface.blit(tip, (x + 8, y + 20))

@@ -28,6 +28,7 @@ class WaveManager:
         enemy_group: pygame.sprite.Group,
         waves_path: Path | None = None,
         assets=None,
+        effects_group=None,
     ) -> None:
         path = waves_path or (DATA_DIR / "waves.json")
         with path.open(encoding="utf-8") as f:
@@ -37,6 +38,7 @@ class WaveManager:
         self.waypoints = waypoints
         self.enemy_group = enemy_group
         self.assets = assets
+        self.effects_group = effects_group
 
         self.wave_index = 0  # 0-based; display as +1
         self.state = WaveState.IDLE
@@ -74,7 +76,7 @@ class WaveManager:
             if self._timer <= 0 and self._queue:
                 enemy_type = self._queue.pop(0)
                 data = self.enemy_data[enemy_type]
-                enemy = Enemy(enemy_type, data, self.waypoints, self.assets)
+                enemy = Enemy(enemy_type, data, self.waypoints, self.assets, self.effects_group)
                 self.enemy_group.add(enemy)
                 self._timer = self._delay
             if not self._queue:

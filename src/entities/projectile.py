@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import pygame
 
+from src.entities.effect import Effect
 from src.systems.combat import apply_aoe_damage, apply_damage
 
 
@@ -18,6 +19,9 @@ class Projectile(pygame.sprite.Sprite):
         aoe_radius: float = 0,
         radius: int = 5,
         image: pygame.Surface | None = None,
+        assets=None,
+        effects_group=None,
+        impact_effect: tuple[str, int, float] | None = None,
     ) -> None:
         super().__init__()
         self.pos = pygame.Vector2(origin)
@@ -29,6 +33,9 @@ class Projectile(pygame.sprite.Sprite):
         self.color = color
         self.alive_flag = True
         self.gold_earned = 0
+        self.assets = assets
+        self.effects_group = effects_group
+        self.impact_effect = impact_effect
 
         self._base_image = image
         self.image = image if image is not None else self._flat_dot()
@@ -70,5 +77,10 @@ class Projectile(pygame.sprite.Sprite):
             self.gold_earned = apply_aoe_damage(self.pos, enemies, self.aoe_radius, self.damage)
         elif self.target is not None and getattr(self.target, "alive_flag", False):
             self.gold_earned = apply_damage(self.target, self.damage)
+
+        if self.impact_effect and self.effects_group is not None and self.assets is not None:
+            rel_path, size, fps = self.impact_effect
+            self.effects_group.add(Effect(self.pos, rel_path, self.assets, size=size, fps=fps))
+
         self.alive_flag = False
         self.kill()

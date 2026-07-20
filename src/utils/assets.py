@@ -85,13 +85,39 @@ class AssetStore:
             self._images[rel_path] = self._load_raw(rel_path)
         return self._images[rel_path]
 
-    def get_unit_frame(self, faction: str, unit: str, anim: str, size: int, fps: float = 6.0) -> pygame.Surface | None:
-        """A live-animated, size x size frame from Units/<faction> Units/<unit>/<unit>_<anim>.png."""
+    def get_unit_frame(
+        self,
+        faction: str,
+        unit: str,
+        anim: str,
+        size: int,
+        fps: float = 6.0,
+        flip: bool = False,
+        time_offset: float = 0.0,
+    ) -> pygame.Surface | None:
+        """A live-animated, size x size frame from Units/<faction> Units/<unit>/<unit>_<anim>.png.
+
+        time_offset (seconds) desyncs same-unit instances so a crowd doesn't animate in lockstep.
+        """
         sheet = self.get_sheet(f"Units/{faction} Units/{unit}/{unit}_{anim}.png")
         if sheet is None:
             return None
-        index = int(pygame.time.get_ticks() / 1000.0 * fps) % sheet.frame_count
-        key = f"unit::{faction}::{unit}::{anim}::{size}::{index}"
+        t = pygame.time.get_ticks() / 1000.0 + time_offset
+        index = int(t * fps) % sheet.frame_count
+        key = f"unit::{faction}::{unit}::{anim}::{size}::{index}::{flip}"
+        if key not in self._images:
+            frame = sheet.frame(index)
+            if flip:
+                frame = pygame.transform.flip(frame, True, False)
+            self._images[key] = pygame.transform.smoothscale(frame, (size, size))
+        return self._images[key]
+
+    def get_effect_frame(self, rel_path: str, size: int, index: int) -> pygame.Surface | None:
+        """One frame (by index) of a Particle FX sheet, scaled to size x size. None past the last frame."""
+        sheet = self.get_sheet(rel_path)
+        if sheet is None or index >= sheet.frame_count:
+            return None
+        key = f"effect::{rel_path}::{size}::{index}"
         if key not in self._images:
             self._images[key] = pygame.transform.smoothscale(sheet.frame(index), (size, size))
         return self._images[key]
@@ -112,10 +138,22 @@ class AssetStore:
             self._images[key] = self._scale_to_fit(raw, max_size) if raw is not None else None
         return self._images[key]
 
-    def get_decoration(self, rel_path: str, size: int) -> pygame.Surface | None:
-        """First frame of a decoration sheet, scaled to a size x size square."""
-        key = f"decor::{rel_path}::{size}"
+    def get_decoration(
+        self, rel_path: str, size: int, fps: float = 0.0, time_offset: float = 0.0
+    ) -> pygame.Surface | None:
+        """A frame of a decoration sheet, scaled to a size x size square.
+
+        fps=0 freezes on frame 0 (static prop); fps>0 animates it (tree sway, grazing sheep, ...).
+        """
+        sheet = self.get_sheet(rel_path)
+        if sheet is None:
+            return None
+        if fps > 0:
+            t = pygame.time.get_ticks() / 1000.0 + time_offset
+            index = int(t * fps) % sheet.frame_count
+        else:
+            index = 0
+        key = f"decor::{rel_path}::{size}::{index}"
         if key not in self._images:
-            sheet = self.get_sheet(rel_path)
-            self._images[key] = pygame.transform.smoothscale(sheet.frame(0), (size, size)) if sheet else None
+            self._images[key] = pygame.transform.smoothscale(sheet.frame(index), (size, size))
         return self._images[key]
