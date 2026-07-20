@@ -24,17 +24,18 @@ Người chơi bảo vệ **Lõi** bằng cách xây tháp trên các **ô xây 
 ### Nội dung MVP
 | Hệ thống | Chi tiết |
 | :--- | :--- |
-| Map | 1 map: đường đất + waypoints + build slots |
-| Tháp (4 loại) | **Archer** (bắn nhanh), **Mage** (sát thương cao), **Artillery** (AoE), **Barracks** (lính chặn đường) |
-| Quái | Goblin (nhanh/yếu), Armored (giáp), Ogre (tank) |
+| Map | 1 map: đường đất + waypoints + build slots + decor thật (cây/bụi/đá) |
+| Tháp (4 loại) | **Archer** (bắn nhanh), **Mage** (sát thương cao), **Artillery** (AoE), **Barracks** (lính chặn đường) — building sprite thật (Tiny Swords, phe Blue) |
+| Quái | Goblin (nhanh/yếu), Armored (giáp), Ogre (tank) — unit sprite thật (Tiny Swords, phe Red) |
 | Tài nguyên | Vàng, mạng (lives), đếm wave |
 | UI | HUD (lives / gold / wave), menu chọn tháp, win/lose |
 | Win / Lose | Hết wave → thắng · Lives = 0 → thua |
 
 ### Ngoài MVP (nếu còn thời gian)
 - Skill click-to-cast AoE
-- Nhiều map / sprite sheet thật
+- Nhiều map
 - Âm thanh, particle, “KBOOM!” text
+- Nút Upgrade/Sell + animation Run/Attack thật cho unit (xem `FEATURES.md`)
 
 ---
 
@@ -94,7 +95,7 @@ Ownership rõ ràng theo **module**; giao diện giữa các phần là API côn
 | :--- | :--- |
 | HUD (heart / gold / wave) | `ui/hud.py` |
 | Menu chính, build bar, win/lose | `ui/menu.py`, `ui/build_menu.py` |
-| Load JSON + placeholder art | `utils/assets.py`, `data/towers.json`, `data/enemies.json`, `data/waves.json` |
+| Load JSON + sprite thật (Tiny Swords) | `utils/assets.py`, `data/towers.json`, `data/enemies.json`, `data/waves.json`, `elements/` |
 | (Tuỳ chọn) SFX / VFX text | `assets/sounds/`, `ui/fx.py` |
 
 **Deliverable ngày 7:** HUD + chọn tháp + click slot để build; màn win/lose.
@@ -113,22 +114,27 @@ Ownership rõ ràng theo **module**; giao diện giữa các phần là API côn
 # Member A cung cấp
 map.get_waypoints() -> list[tuple[float, float]]
 map.get_build_slots() -> list[BuildSlot]
+map.draw(surface, assets=None)   # nền + path + decor thật + slots
 economy.try_spend(cost) -> bool
 economy.add_gold(amount)
 economy.lose_life(n=1) -> bool   # True nếu còn sống
 wave_manager.update(dt)          # spawn enemies vào group
 
 # Member B cung cấp
-Enemy(path, enemy_id, data)
-Tower.create(tower_id, slot, data) -> Tower
-tower.update(dt, enemies) -> list[Projectile] | None
+Enemy(enemy_id, data, waypoints, assets=None)
+Tower.create(tower_id, slot, tower_catalog, assets=None) -> Tower
+tower.update(dt, enemies, projectile_group, soldier_group) -> int   # gold thu được
 projectile.update(dt, enemies)
 
 # Member C cung cấp
 hud.draw(surface, lives, gold, wave_index, wave_total)
 build_menu.selected_tower_id -> str | None
 build_menu.handle_event(event)
-assets.get_image(name) -> Surface
+assets.get_image(name) -> Surface                              # placeholder cũ (assets/sprites/)
+assets.get_building(faction, building, max_size) -> Surface | None
+assets.get_unit_frame(faction, unit, anim, size) -> Surface | None
+assets.get_item(rel_path, max_size) -> Surface | None
+assets.get_decoration(rel_path, size) -> Surface | None
 ```
 
 ---
@@ -140,14 +146,21 @@ ltnc/
 ├── main.py                 # Entry point
 ├── requirements.txt
 ├── readme.md
+├── FEATURES.md              # Roadmap tính năng ngắn gọn
 ├── data/
-│   ├── towers.json         # Chỉ số 4 loại tháp
-│   ├── enemies.json        # Goblin / Armored / Ogre
+│   ├── towers.json         # 4 loại tháp + faction/building/soldier_unit
+│   ├── enemies.json        # Goblin / Armored / Ogre + faction/unit
 │   ├── waves.json          # Thành phần từng wave
 │   └── maps/
 │       └── level_01.json   # Waypoints + build slots
+├── elements/                # Tiny Swords (Free Pack) — art gốc
+│   ├── Buildings/           # 5 phe màu: Archery, Barracks, Castle, House, Monastery, Tower
+│   ├── Units/                # Archer, Lancer, Monk, Pawn, Warrior (mỗi phe)
+│   ├── Terrain/              # Tileset, Decorations (cây/bụi/đá), Resources
+│   ├── UI Elements/
+│   └── Particle FX/
 ├── assets/
-│   ├── sprites/
+│   ├── sprites/             # placeholder cũ / sprite tự thêm
 │   ├── sounds/
 │   └── maps/
 └── src/
