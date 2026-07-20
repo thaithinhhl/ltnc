@@ -9,6 +9,8 @@
     "color": [70, 160, 70],
     "aoe_radius": 0,
     "barracks": false,
+    "faction": "Blue",
+    "building": "Archery",
     "upgrade_cost": 50,
     "sell_refund": 0.5
   },
@@ -22,6 +24,8 @@
     "color": [90, 90, 220],
     "aoe_radius": 0,
     "barracks": false,
+    "faction": "Blue",
+    "building": "Monastery",
     "upgrade_cost": 70,
     "sell_refund": 0.5
   },
@@ -35,6 +39,8 @@
     "color": [180, 90, 40],
     "aoe_radius": 55,
     "barracks": false,
+    "faction": "Blue",
+    "building": "Tower",
     "upgrade_cost": 80,
     "sell_refund": 0.5
   },
@@ -48,6 +54,9 @@
     "color": [160, 120, 60],
     "aoe_radius": 0,
     "barracks": true,
+    "faction": "Blue",
+    "building": "Barracks",
+    "soldier_unit": "Warrior",
     "soldier_count": 3,
     "soldier_hp": 40,
     "upgrade_cost": 60,

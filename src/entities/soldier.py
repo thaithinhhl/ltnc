@@ -15,6 +15,9 @@ class Soldier(pygame.sprite.Sprite):
         damage: float = 10,
         attack_rate: float = 0.7,
         engage_range: float = 36,
+        assets=None,
+        faction: str | None = None,
+        unit: str | None = None,
     ) -> None:
         super().__init__()
         self.home = pygame.Vector2(pos)
@@ -28,11 +31,24 @@ class Soldier(pygame.sprite.Sprite):
         self.target = None
         self.alive_flag = True
         self.radius = 10
+        self.assets = assets
+        self.faction = faction
+        self.unit = unit
 
-        self.image = pygame.Surface((20, 20), pygame.SRCALPHA)
-        pygame.draw.circle(self.image, (220, 210, 160), (10, 10), 9)
-        pygame.draw.circle(self.image, (60, 50, 30), (10, 10), 9, 2)
+        size = self.radius * 2
+        self._fallback = pygame.Surface((size, size), pygame.SRCALPHA)
+        pygame.draw.circle(self._fallback, (220, 210, 160), (self.radius, self.radius), self.radius - 1)
+        pygame.draw.circle(self._fallback, (60, 50, 30), (self.radius, self.radius), self.radius - 1, 2)
+
+        self.image = self._current_sprite(size)
         self.rect = self.image.get_rect(center=self.pos)
+
+    def _current_sprite(self, size: int) -> pygame.Surface:
+        if self.assets and self.faction and self.unit:
+            sprite = self.assets.get_unit_frame(self.faction, self.unit, "Idle", size)
+            if sprite is not None:
+                return sprite
+        return self._fallback
 
     def update(self, dt: float, enemies: pygame.sprite.Group) -> int:
         """Returns gold earned if this soldier killed something."""
@@ -40,6 +56,7 @@ class Soldier(pygame.sprite.Sprite):
         if not self.alive_flag:
             return 0
 
+        self.image = self._current_sprite(self.radius * 2)
         self._cooldown = max(0.0, self._cooldown - dt)
 
         # Drop dead/invalid target
@@ -74,7 +91,7 @@ class Soldier(pygame.sprite.Sprite):
             if home_dir.length() > 2:
                 self.pos += home_dir.normalize() * 50 * dt
 
-        self.rect.center = (int(self.pos.x), int(self.pos.y))
+        self.rect = self.image.get_rect(center=(int(self.pos.x), int(self.pos.y)))
         return gold
 
     def _acquire(self, enemies: pygame.sprite.Group):

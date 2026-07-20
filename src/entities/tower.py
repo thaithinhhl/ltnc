@@ -10,13 +10,14 @@ from src.systems.combat import find_target
 
 
 class Tower(pygame.sprite.Sprite):
-    def __init__(self, tower_id: str, data: dict, slot) -> None:
+    def __init__(self, tower_id: str, data: dict, slot, assets=None) -> None:
         super().__init__()
         self.tower_id = tower_id
         self.data = dict(data)
         self.slot = slot
         self.pos = pygame.Vector2(slot.pos)
         self.level = 1
+        self.assets = assets
 
         self.range = float(data["range"])
         self.damage = float(data["damage"])
@@ -25,26 +26,38 @@ class Tower(pygame.sprite.Sprite):
         self.is_barracks = bool(data.get("barracks", False))
         self.color = tuple(data.get("color", (120, 120, 120)))
         self.cost = int(data["cost"])
+        self.faction = data.get("faction")
+        self.building = data.get("building")
 
         self._cooldown = 0.0
         self.soldiers: list[Soldier] = []
 
-        size = 36
-        self.image = pygame.Surface((size, size), pygame.SRCALPHA)
-        pygame.draw.rect(self.image, self.color, (4, 4, size - 8, size - 8), border_radius=6)
-        pygame.draw.rect(self.image, (20, 20, 20), (4, 4, size - 8, size - 8), 2, border_radius=6)
+        self.image = self._build_image()
         self.rect = self.image.get_rect(center=self.pos)
 
         if self.is_barracks:
             self._spawn_soldiers()
 
+    def _build_image(self) -> pygame.Surface:
+        if self.assets and self.faction and self.building:
+            sprite = self.assets.get_building(self.faction, self.building, 60)
+            if sprite is not None:
+                return sprite
+
+        size = 36
+        surf = pygame.Surface((size, size), pygame.SRCALPHA)
+        pygame.draw.rect(surf, self.color, (4, 4, size - 8, size - 8), border_radius=6)
+        pygame.draw.rect(surf, (20, 20, 20), (4, 4, size - 8, size - 8), 2, border_radius=6)
+        return surf
+
     @classmethod
-    def create(cls, tower_id: str, slot, tower_catalog: dict) -> "Tower":
-        return cls(tower_id, tower_catalog[tower_id], slot)
+    def create(cls, tower_id: str, slot, tower_catalog: dict, assets=None) -> "Tower":
+        return cls(tower_id, tower_catalog[tower_id], slot, assets)
 
     def _spawn_soldiers(self) -> None:
         count = int(self.data.get("soldier_count", 3))
         hp = float(self.data.get("soldier_hp", 40))
+        unit = self.data.get("soldier_unit", "Warrior")
         # Place soldiers toward the nearest path-ish offset (simple fan)
         offsets = [(-18, 28), (0, 36), (18, 28)]
         for i in range(count):
@@ -53,6 +66,9 @@ class Tower(pygame.sprite.Sprite):
                 self.pos + pygame.Vector2(ox, oy),
                 hp=hp,
                 damage=self.damage,
+                assets=self.assets,
+                faction=self.faction,
+                unit=unit,
             )
             self.soldiers.append(soldier)
 
@@ -95,11 +111,16 @@ class Tower(pygame.sprite.Sprite):
         if target is None:
             return 0
 
+        proj_kind = self.data.get("projectile")
         color = {
             "arrow": (240, 220, 80),
             "bolt": (160, 120, 255),
             "bomb": (255, 120, 40),
-        }.get(self.data.get("projectile"), (240, 220, 80))
+        }.get(proj_kind, (240, 220, 80))
+
+        sprite = None
+        if proj_kind == "arrow" and self.assets and self.faction:
+            sprite = self.assets.get_item(f"Units/{self.faction} Units/Archer/Arrow.png", 28)
 
         proj = Projectile(
             origin=self.pos,
@@ -109,6 +130,7 @@ class Tower(pygame.sprite.Sprite):
             color=color,
             aoe_radius=self.aoe_radius,
             radius=6 if self.aoe_radius else 4,
+            image=sprite,
         )
         projectile_group.add(proj)
         self._cooldown = self.fire_rate

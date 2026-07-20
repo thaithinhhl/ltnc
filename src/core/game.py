@@ -68,6 +68,7 @@ class Game:
             enemy_data=self.assets.enemies,
             waypoints=self.level.get_waypoints(),
             enemy_group=self.enemies,
+            assets=self.assets,
         )
         self.waves.on_enemy_escaped = self._on_enemy_escaped
         self.build_menu = BuildMenu(self.assets.towers)
@@ -144,7 +145,7 @@ class Game:
         if not self.economy.try_spend(cost):
             return
 
-        tower = Tower.create(tid, slot, self.assets.towers)
+        tower = Tower.create(tid, slot, self.assets.towers, self.assets)
         slot.occupied = True
         slot.tower = tower
         self.towers.add(tower)
@@ -189,7 +190,7 @@ class Game:
             return
 
         assert self.level and self.economy and self.waves and self.build_menu
-        self.level.draw(self.screen)
+        self.level.draw(self.screen, self.assets)
 
         if self.selected_tower is not None:
             self.selected_tower.draw_range(self.screen)

@@ -71,7 +71,15 @@ class GameMap:
                 return slot
         return None
 
-    def draw(self, surface: pygame.Surface) -> None:
+    _DECORATIONS = (
+        # (center_x, center_y, size, relative path under elements/)
+        (80, 80, 56, "Terrain/Resources/Wood/Trees/Tree1.png"),
+        (900, 520, 60, "Terrain/Resources/Wood/Trees/Tree3.png"),
+        (480, 560, 44, "Terrain/Decorations/Bushes/Bushe2.png"),
+        (860, 80, 40, "Terrain/Decorations/Rocks/Rock3.png"),
+    )
+
+    def draw(self, surface: pygame.Surface, assets=None) -> None:
         surface.fill(self.background_color)
         if len(self.waypoints) >= 2:
             points = [(int(p.x), int(p.y)) for p in self.waypoints]
@@ -79,14 +87,13 @@ class GameMap:
             # softer edge
             pygame.draw.lines(surface, (140, 100, 50), False, points, max(2, self.path_width // 6))
 
-        # decorative blobs (trees / tents placeholders)
-        for cx, cy, r, color in (
-            (80, 80, 28, (40, 100, 40)),
-            (900, 520, 32, (35, 95, 35)),
-            (480, 560, 24, (50, 110, 45)),
-            (860, 80, 26, (45, 105, 40)),
-        ):
-            pygame.draw.circle(surface, color, (cx, cy), r)
+        # decorations: real Tiny Swords sprites, falling back to a green blob
+        for cx, cy, size, rel_path in self._DECORATIONS:
+            img = assets.get_decoration(rel_path, size) if assets else None
+            if img is not None:
+                surface.blit(img, img.get_rect(center=(cx, cy)))
+            else:
+                pygame.draw.circle(surface, (40, 100, 40), (cx, cy), size // 2)
 
         for slot in self.slots:
             color = Settings.SLOT_OCCUPIED if slot.occupied else Settings.SLOT_FREE

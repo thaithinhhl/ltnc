@@ -17,6 +17,7 @@ class Projectile(pygame.sprite.Sprite):
         color: tuple[int, int, int] = (240, 220, 80),
         aoe_radius: float = 0,
         radius: int = 5,
+        image: pygame.Surface | None = None,
     ) -> None:
         super().__init__()
         self.pos = pygame.Vector2(origin)
@@ -29,9 +30,14 @@ class Projectile(pygame.sprite.Sprite):
         self.alive_flag = True
         self.gold_earned = 0
 
-        self.image = pygame.Surface((radius * 2, radius * 2), pygame.SRCALPHA)
-        pygame.draw.circle(self.image, color, (radius, radius), radius)
+        self._base_image = image
+        self.image = image if image is not None else self._flat_dot()
         self.rect = self.image.get_rect(center=self.pos)
+
+    def _flat_dot(self) -> pygame.Surface:
+        surf = pygame.Surface((self.radius * 2, self.radius * 2), pygame.SRCALPHA)
+        pygame.draw.circle(surf, self.color, (self.radius, self.radius), self.radius)
+        return surf
 
     def update(self, dt: float, enemies: pygame.sprite.Group) -> None:
         if not self.alive_flag:
@@ -52,8 +58,12 @@ class Projectile(pygame.sprite.Sprite):
             self._impact(enemies)
             return
 
+        if self._base_image is not None and dist > 1e-3:
+            angle = -direction.angle_to(pygame.Vector2(1, 0))
+            self.image = pygame.transform.rotate(self._base_image, angle)
+
         self.pos += direction.normalize() * step
-        self.rect.center = (int(self.pos.x), int(self.pos.y))
+        self.rect = self.image.get_rect(center=self.pos)
 
     def _impact(self, enemies: pygame.sprite.Group) -> None:
         if self.aoe_radius > 0:

@@ -6,7 +6,9 @@
     "armor": 0,
     "reward": 8,
     "radius": 12,
-    "color": [60, 160, 60]
+    "color": [60, 160, 60],
+    "faction": "Red",
+    "unit": "Pawn"
   },
   "armored": {
     "name": "Armored",
@@ -15,7 +17,9 @@
     "armor": 4,
     "reward": 14,
     "radius": 14,
-    "color": [100, 110, 140]
+    "color": [100, 110, 140],
+    "faction": "Red",
+    "unit": "Warrior"
   },
   "ogre": {
     "name": "Ogre",
@@ -24,6 +28,8 @@
     "armor": 2,
     "reward": 28,
     "radius": 20,
-    "color": [140, 70, 50]
+    "color": [140, 70, 50],
+    "faction": "Red",
+    "unit": "Lancer"
   }
 }
