@@ -13,6 +13,7 @@ from src.core.settings import DATA_DIR
 from src.entities.enemy import Enemy
 
 
+# Quản lý các trạng thái của đợt tấn công
 class WaveState(Enum):
     IDLE = auto()          # đang chờ người chơi bắt đầu đợt tiếp theo
     SPAWNING = auto()
@@ -20,6 +21,7 @@ class WaveState(Enum):
     COMPLETE = auto()      # đã xong tất cả các đợt
 
 
+# Điều phối việc sinh ra quái vật theo lịch trình json
 class WaveManager:
     def __init__(
         self,
@@ -58,6 +60,7 @@ class WaveManager:
     def can_start_wave(self) -> bool:
         return self.state == WaveState.IDLE and self.wave_index < self.total_waves
 
+    # Khởi động đợt quái tiếp theo
     def start_next_wave(self) -> bool:
         if not self.can_start_wave():
             return False
@@ -70,6 +73,7 @@ class WaveManager:
         self.state = WaveState.SPAWNING
         return True
 
+    # Bộ đếm giờ để liên tục sinh quái vật vào bản đồ
     def update(self, dt: float) -> None:
         if self.state == WaveState.SPAWNING:
             self._timer -= dt

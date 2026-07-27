@@ -16,6 +16,7 @@ HOTKEYS = {
 }
 
 
+# Thanh giao diện chọn tháp để xây ở dưới đáy màn hình
 class BuildMenu:
     def __init__(self, tower_catalog: dict) -> None:
         self.catalog = tower_catalog
@@ -24,6 +25,7 @@ class BuildMenu:
         self.small = pygame.font.Font(Settings.FONT_NAME, 14)
         self._buttons: list[tuple[pygame.Rect, str]] = []
 
+    # Xử lý ấn phím hoặc click chọn tháp
     def handle_event(self, event: pygame.event.Event) -> None:
         if event.type == pygame.KEYDOWN and event.key in HOTKEYS:
             self.selected_tower_id = HOTKEYS[event.key]
@@ -32,6 +34,7 @@ class BuildMenu:
                 if rect.collidepoint(event.pos):
                     self.selected_tower_id = tid
 
+    # Vẽ các nút hiển thị tên tháp, giá tiền và mẹo chơi
     def draw(self, surface: pygame.Surface) -> None:
         bar_h = 78
         bar = pygame.Rect(0, Settings.SCREEN_HEIGHT - bar_h, Settings.SCREEN_WIDTH, bar_h)

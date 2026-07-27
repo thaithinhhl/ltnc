@@ -18,6 +18,7 @@ from src.ui.menu import EndScreen, MainMenu
 from src.utils.assets import AssetStore
 
 
+# Định nghĩa các trạng thái của game: Menu, Chơi, Thắng, Thua
 class GameState(Enum):
     MENU = auto()
     PLAYING = auto()
@@ -25,6 +26,7 @@ class GameState(Enum):
     LOSE = auto()
 
 
+# Lớp chính quản lý toàn bộ vòng lặp và logic trò chơi
 class Game:
     def __init__(self, screen: pygame.Surface) -> None:
         self.screen = screen
@@ -53,6 +55,7 @@ class Game:
 
         self._score_path = Path(__file__).resolve().parents[2] / "score.txt"
 
+    # Bắt đầu một màn chơi mới, khởi tạo lại quái và tháp
     def start_level(self, map_id: str = Settings.DEFAULT_MAP) -> None:
         self.level = GameMap.load(map_id)
         self.economy = Economy(self.level.starting_gold, self.level.starting_lives)
@@ -79,6 +82,7 @@ class Game:
         self.build_menu = BuildMenu(self.assets.towers)
         self.state = GameState.PLAYING
 
+    # Xử lý khi quái lọt vào căn cứ: trừ mạng và kiểm tra thua
     def _on_enemy_escaped(self) -> None:
         assert self.economy is not None
         alive = self.economy.lose_life(1)
@@ -86,6 +90,7 @@ class Game:
             self.state = GameState.LOSE
             self._export_score()
 
+    # Vòng lặp game chính xử lý input, update và render
     def run(self) -> None:
         while self.running:
             dt = self.clock.tick(Settings.FPS) / 1000.0
@@ -94,6 +99,7 @@ class Game:
             self._draw()
             pygame.display.flip()
 
+    # Xử lý sự kiện bàn phím và chuột từ người chơi
     def _handle_events(self) -> None:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
@@ -127,6 +133,7 @@ class Game:
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                 self._handle_play_click(event.pos)
 
+    # Xử lý khi người chơi click chuột: chọn tháp, xây tháp, nâng cấp
     def _handle_play_click(self, pos: tuple[int, int]) -> None:
         assert self.level and self.economy and self.build_menu
 
@@ -164,6 +171,7 @@ class Game:
             self.soldiers.add(s)
         self.selected_tower = tower
 
+    # Vẽ nút nâng cấp hiển thị phía trên tháp đang chọn
     def _draw_upgrade_button(self) -> pygame.Rect | None:
         tower = self.selected_tower
         if tower is None:
@@ -189,6 +197,7 @@ class Game:
         self.screen.blit(text, (rect.x + 12, rect.y + 6))
         return rect
 
+    # Kiểm tra tiền và thực hiện nâng cấp tháp đang chọn
     def _upgrade_selected_tower(self) -> None:
         assert self.economy is not None
         tower = self.selected_tower
@@ -198,6 +207,7 @@ class Game:
             return
         tower.upgrade()
 
+    # Cập nhật logic: di chuyển quái, tháp bắn, đạn bay, hiệu ứng
     def _update(self, dt: float) -> None:
         if self.state != GameState.PLAYING:
             return
@@ -231,6 +241,7 @@ class Game:
             self.state = GameState.WIN
             self._export_score()
 
+    # Vẽ tất cả đối tượng (bản đồ, tháp, lính, quái, UI) lên màn hình
     def _draw(self) -> None:
         if self.state == GameState.MENU:
             self.main_menu.draw(self.screen)
@@ -281,6 +292,7 @@ class Game:
         elif self.state == GameState.LOSE:
             self.end_screen.draw(self.screen, False, self.economy.score, self.economy.gold)
 
+    # Ghi lại điểm số và kết quả Thắng/Thua ra tệp score.txt
     def _export_score(self) -> None:
         assert self.economy is not None
         result = "WIN" if self.state == GameState.WIN else "LOSE"

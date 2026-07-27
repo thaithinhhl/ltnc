@@ -7,6 +7,7 @@ from typing import Optional
 import pygame
 
 
+# Tìm quái vật trong tầm bắn, ưu tiên con đi xa nhất
 def find_target(
     origin: pygame.Vector2,
     enemies: pygame.sprite.Group,
@@ -32,6 +33,7 @@ def find_target(
     return best
 
 
+# Trừ giáp, trừ máu quái, trả về tiền nếu giết được
 def apply_damage(enemy, raw_damage: float) -> int:
     """Áp dụng sát thương có tính giáp. Trả về vàng thưởng nếu hạ gục, ngược lại trả về 0."""
     armor = getattr(enemy, "armor", 0)
@@ -43,6 +45,7 @@ def apply_damage(enemy, raw_damage: float) -> int:
     return 0
 
 
+# Gây sát thương lan cho tất cả quái lọt vào vùng nổ
 def apply_aoe_damage(
     center: pygame.Vector2,
     enemies: pygame.sprite.Group,

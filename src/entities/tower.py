@@ -16,11 +16,13 @@ IMPACT_EFFECTS = {
 }
 
 
+# Quản lý trụ phòng thủ, bắn quái hoặc sinh lính
 class Tower(pygame.sprite.Sprite):
     MAX_LEVEL = 3
     # cấp độ -> phe (faction) skin: trụ đổi hình dáng rõ rệt khi lên cấp
     LEVEL_FACTIONS = {1: "Black", 2: "Blue", 3: "Yellow"}
 
+    # Khởi tạo trụ với các thông số cấp độ và sát thương
     def __init__(self, tower_id: str, data: dict, slot, assets=None) -> None:
         super().__init__()
         self.tower_id = tower_id
@@ -48,6 +50,7 @@ class Tower(pygame.sprite.Sprite):
         if self.is_barracks:
             self._spawn_soldiers()
 
+    # Nạp hình ảnh công trình tương ứng với hệ phái
     def _build_image(self) -> pygame.Surface:
         if self.assets and self.faction and self.building:
             sprite = self.assets.get_building(self.faction, self.building, 60)
@@ -60,6 +63,7 @@ class Tower(pygame.sprite.Sprite):
         pygame.draw.rect(surf, (20, 20, 20), (4, 4, size - 8, size - 8), 2, border_radius=6)
         return surf
 
+    # Làm mới lại đồ hoạ trụ sau khi nâng cấp
     def _refresh_image(self) -> None:
         self.image = self._build_image()
         # canh giữa tại ô đặt, đẩy lên một chút để công trình không trông như bị lún
@@ -67,9 +71,11 @@ class Tower(pygame.sprite.Sprite):
         self.rect = self.image.get_rect(center=(int(self.pos.x), int(self.pos.y) - nudge))
 
     @classmethod
+    # Lớp khởi tạo Factory pattern cho trụ
     def create(cls, tower_id: str, slot, tower_catalog: dict, assets=None) -> "Tower":
         return cls(tower_id, tower_catalog[tower_id], slot, assets)
 
+    # Khởi tạo 3 lính phòng thủ đối với tháp Barracks
     def _spawn_soldiers(self) -> None:
         count = int(self.data.get("soldier_count", 3))
         hp = float(self.data.get("soldier_hp", 40))
@@ -88,13 +94,16 @@ class Tower(pygame.sprite.Sprite):
             )
             self.soldiers.append(soldier)
 
+    # Kiểm tra trụ còn có thể nâng cấp không
     def can_upgrade(self) -> bool:
         return self.level < self.MAX_LEVEL
 
+    # Lấy giá tiền nâng cấp theo cấp độ hiện tại
     def upgrade_cost(self) -> int:
         base = int(self.data.get("upgrade_cost", 50))
         return base * self.level
 
+    # Nâng cấp trụ, tăng sát thương, đổi hình ảnh
     def upgrade(self) -> bool:
         """Lên cấp (tối đa 3): tốc độ bắn nhanh hơn, thêm chút sát thương/tầm bắn, và đổi skin Đen -> Xanh dương -> Vàng."""
         if not self.can_upgrade():
@@ -111,10 +120,12 @@ class Tower(pygame.sprite.Sprite):
             soldier.faction = self.faction
         return True
 
+    # Lấy số tiền thu về khi bán trụ
     def sell_value(self) -> int:
         refund = float(self.data.get("sell_refund", 0.5))
         return int(self.cost * refund + (self.level - 1) * 20 * refund)
 
+    # Giảm cooldown và tìm quái nhắm bắn
     def update(
         self,
         dt: float,
@@ -172,6 +183,7 @@ class Tower(pygame.sprite.Sprite):
         self._cooldown = self.fire_rate
         return 0
 
+    # Vẽ vòng tròn hiển thị tầm bắn của trụ
     def draw_range(self, surface: pygame.Surface) -> None:
         overlay = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
         pygame.draw.circle(

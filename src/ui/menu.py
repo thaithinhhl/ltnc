@@ -7,6 +7,7 @@ import pygame
 from src.core.settings import Settings
 
 
+# Giao diện chờ ban đầu của trò chơi
 class MainMenu:
     def __init__(self) -> None:
         self.title_font = pygame.font.Font(Settings.FONT_NAME, 56)
@@ -54,6 +55,7 @@ class MainMenu:
             surface.blit(t, t.get_rect(center=(Settings.SCREEN_WIDTH // 2, 430 + i * 28)))
 
 
+# Màn hình hiển thị thắng hoặc thua ở cuối game
 class EndScreen:
     def __init__(self) -> None:
         self.font = pygame.font.Font(Settings.FONT_NAME, 48)

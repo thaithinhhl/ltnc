@@ -12,7 +12,9 @@ from src.entities.effect import Effect
 _DEATH_EFFECT = "Particle FX/Dust_02.png"
 
 
+# Quản lý quái vật, chỉ số và hành vi di chuyển
 class Enemy(pygame.sprite.Sprite):
+    # Khởi tạo quái vật với các chỉ số từ dữ liệu JSON
     def __init__(
         self,
         enemy_id: str,
@@ -55,6 +57,7 @@ class Enemy(pygame.sprite.Sprite):
         self.image = self._current_sprite(size, "Idle")
         self.rect = self.image.get_rect(center=self.pos)
 
+    # Trích xuất khung hình animation hiện tại của quái vật
     def _current_sprite(self, size: int, anim: str) -> pygame.Surface:
         if self.assets and self.faction and self.unit:
             fps = 10.0 if anim == "Run" else 6.0
@@ -65,6 +68,7 @@ class Enemy(pygame.sprite.Sprite):
                 return sprite
         return self._fallback
 
+    # Tiêu diệt quái, tạo hiệu ứng và trả về tiền thưởng
     def kill_reward(self) -> None:
         self.alive_flag = False
         if self.assets is not None and self.effects_group is not None:
@@ -72,9 +76,11 @@ class Enemy(pygame.sprite.Sprite):
             self.effects_group.add(effect)
         self.kill()
 
+    # Kiểm tra xem quái đã đi đến cuối đường chưa
     def reach_end(self) -> bool:
         return self.wp_index >= len(self.waypoints) - 1 and self.pos.distance_to(self.waypoints[-1]) < 4
 
+    # Cập nhật di chuyển quái vật theo đường đi waypoint
     def update(self, dt: float) -> None:
         if not self.alive_flag:
             return
@@ -106,6 +112,7 @@ class Enemy(pygame.sprite.Sprite):
         self.image = self._current_sprite(self._sprite_size, "Run" if moving else "Idle")
         self.rect = self.image.get_rect(center=(int(self.pos.x), int(self.pos.y)))
 
+    # Vẽ thanh máu hiển thị phía trên đầu quái
     def draw_hp(self, surface: pygame.Surface) -> None:
         if self.hp >= self.max_hp:
             return

@@ -8,6 +8,7 @@ ASSETS_DIR = ROOT_DIR / "assets"
 ELEMENTS_DIR = ROOT_DIR / "elements"  # hình ảnh Tiny Swords (Free Pack)
 
 
+# Lưu trữ toàn bộ cấu hình hằng số của game
 class Settings:
     TITLE = "Kingdom Defense"
     SCREEN_WIDTH = 960

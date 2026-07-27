@@ -13,7 +13,9 @@ from src.systems.combat import apply_damage
 _HIT_EFFECT = "Particle FX/Dust_02.png"
 
 
+# Quản lý lính gác của tháp, chạy chặn và chém quái
 class Soldier(pygame.sprite.Sprite):
+    # Khởi tạo lính với vị trí đứng và chỉ số sinh tồn
     def __init__(
         self,
         pos: pygame.Vector2,
@@ -70,6 +72,7 @@ class Soldier(pygame.sprite.Sprite):
                     return sprite
         return self._fallback
 
+    # Lính tìm quái, chạy tới tấn công và nhận sát thương
     def update(self, dt: float, enemies: pygame.sprite.Group, effects_group=None) -> int:
         """Trả về số vàng kiếm được nếu lính này giết được gì đó."""
         gold = 0
@@ -130,6 +133,7 @@ class Soldier(pygame.sprite.Sprite):
 
         return gold
 
+    # Quét tìm quái vật gần nhất chưa bị ai chặn
     def _acquire(self, enemies: pygame.sprite.Group):
         best = None
         best_d = self.engage_range
@@ -144,6 +148,7 @@ class Soldier(pygame.sprite.Sprite):
                 best = enemy
         return best
 
+    # Hủy bỏ lính khi máu cạn kiệt
     def _die(self) -> None:
         self.alive_flag = False
         if self.target is not None and getattr(self.target, "blocked_by", None) is self:

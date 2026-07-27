@@ -15,6 +15,7 @@ def load_json(path: Path) -> dict:
         return json.load(f)
 
 
+# Đọc và cắt tấm ảnh lớn chứa nhiều khung hình nhỏ
 class SpriteSheet:
     """Một dải ngang gồm các khung hình vuông cùng độ rộng (theo quy ước Tiny Swords)."""
 
@@ -29,6 +30,7 @@ class SpriteSheet:
         return self.sheet.subsurface(rect)
 
 
+# Trình quản lý tài nguyên, nạp và lưu đệm hình ảnh
 class AssetStore:
     """Tải sprite gameplay, ưu tiên dùng bộ Tiny Swords trong elements/.
 
@@ -85,6 +87,7 @@ class AssetStore:
             self._images[rel_path] = self._load_raw(rel_path)
         return self._images[rel_path]
 
+    # Lấy ảnh động của lính/quái theo khung thời gian
     def get_unit_frame(
         self,
         faction: str,

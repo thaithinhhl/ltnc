@@ -45,6 +45,7 @@ def _smooth_path(
 
 
 @dataclass
+# Định nghĩa ô vị trí để xây tháp phòng thủ
 class BuildSlot:
     id: str
     pos: pygame.Vector2
@@ -52,11 +53,13 @@ class BuildSlot:
     tower: object | None = None
     radius: int = 22
 
+    # Kiểm tra xem toạ độ click có nằm trong ô này không
     def contains(self, point: tuple[float, float]) -> bool:
         return self.pos.distance_to(point) <= self.radius
 
 
 @dataclass
+# Quản lý bản đồ, đường đi, và các ô xây tháp
 class GameMap:
     name: str
     size: tuple[int, int]
@@ -69,6 +72,7 @@ class GameMap:
     starting_lives: int = 20
 
     @classmethod
+    # Đọc tệp json để tải dữ liệu bản đồ
     def load(cls, map_id: str = Settings.DEFAULT_MAP) -> "GameMap":
         path = DATA_DIR / "maps" / f"{map_id}.json"
         with path.open(encoding="utf-8") as f:
@@ -91,12 +95,15 @@ class GameMap:
             starting_lives=raw.get("starting_lives", 20),
         )
 
+    # Lấy danh sách toạ độ đường đi
     def get_waypoints(self) -> list[pygame.Vector2]:
         return list(self.waypoints)
 
+    # Lấy danh sách ô xây tháp
     def get_build_slots(self) -> list[BuildSlot]:
         return self.slots
 
+    # Tìm ô xây tháp tại toạ độ click chuột
     def slot_at(self, pos: tuple[float, float]) -> Optional[BuildSlot]:
         for slot in self.slots:
             if slot.contains(pos):
@@ -127,6 +134,7 @@ class GameMap:
         "Terrain/Decorations/Rocks/Rock4.png",
     )
 
+    # Vẽ nền cỏ, đường đất, đồ trang trí và ô xây tháp
     def draw(self, surface: pygame.Surface, assets=None, mouse_pos: tuple[int, int] | None = None) -> None:
         self._draw_ground(surface)
         self._draw_path(surface, assets)
@@ -184,6 +192,7 @@ class GameMap:
         return cls._vignette_cache[size]
 
     @staticmethod
+    # Vẽ đường cong mềm mại không gãy khúc
     def _draw_thick_polyline(surface: pygame.Surface, points, color, width: int) -> None:
         """pygame.draw.lines để lại khe hở ở các khớp nối gấp khi vẽ nét dày; vá mỗi
         khớp nối bằng một hình tròn đặc để đường cong/gấp khúc hiện thành một dải liền mạch."""
@@ -192,6 +201,7 @@ class GameMap:
         for p in points:
             pygame.draw.circle(surface, color, p, radius)
 
+    # Vẽ đường đi với nhiều lớp màu tạo cảm giác tự nhiên
     def _draw_path(self, surface: pygame.Surface, assets) -> None:
         if len(self.waypoints) < 2:
             return
@@ -205,6 +215,7 @@ class GameMap:
 
         self._scatter_path_rocks(surface, points, w, assets)
 
+    # Rải sỏi đá trang trí ngẫu nhiên ven đường
     def _scatter_path_rocks(self, surface: pygame.Surface, points, path_width: int, assets) -> None:
         if assets is None:
             return
@@ -233,6 +244,7 @@ class GameMap:
                 dist += spacing
             carry = length - (dist - spacing)
 
+    # Vẽ hiển thị bệ đá xây tháp tuỳ trạng thái
     def _draw_slot(self, surface: pygame.Surface, slot: BuildSlot, mouse_pos) -> None:
         cx, cy, r = int(slot.pos.x), int(slot.pos.y), slot.radius
         hovered = not slot.occupied and mouse_pos is not None and slot.contains(mouse_pos)

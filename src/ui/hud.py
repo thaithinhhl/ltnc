@@ -7,11 +7,13 @@ import pygame
 from src.core.settings import Settings
 
 
+# Bảng thông tin góc trái hiển thị mạng, vàng, số wave
 class HUD:
     def __init__(self) -> None:
         self.font = pygame.font.Font(Settings.FONT_NAME, Settings.FONT_SIZE)
         self.small = pygame.font.Font(Settings.FONT_NAME, 18)
 
+    # Vẽ biểu tượng trái tim, túi vàng lên màn hình
     def draw(
         self,
         surface: pygame.Surface,

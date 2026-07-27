@@ -8,7 +8,9 @@ from src.entities.effect import Effect
 from src.systems.combat import apply_aoe_damage, apply_damage
 
 
+# Quản lý đạn bắn ra từ tháp (đơn mục tiêu hoặc nổ lan)
 class Projectile(pygame.sprite.Sprite):
+    # Khởi tạo viên đạn với sát thương và mục tiêu nhắm tới
     def __init__(
         self,
         origin: pygame.Vector2,
@@ -46,6 +48,7 @@ class Projectile(pygame.sprite.Sprite):
         pygame.draw.circle(surf, self.color, (self.radius, self.radius), self.radius)
         return surf
 
+    # Đạn bay đuổi theo mục tiêu, gây sát thương khi va chạm
     def update(self, dt: float, enemies: pygame.sprite.Group) -> None:
         if not self.alive_flag:
             return
@@ -72,6 +75,7 @@ class Projectile(pygame.sprite.Sprite):
         self.pos += direction.normalize() * step
         self.rect = self.image.get_rect(center=self.pos)
 
+    # Xử lý gây sát thương và tạo hiệu ứng cháy nổ
     def _impact(self, enemies: pygame.sprite.Group) -> None:
         if self.aoe_radius > 0:
             self.gold_earned = apply_aoe_damage(self.pos, enemies, self.aoe_radius, self.damage)
