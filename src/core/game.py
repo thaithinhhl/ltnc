@@ -1,4 +1,4 @@
-"""[Member A] Game coordinator: states, input routing, update/draw order."""
+"""[Member A] Điều phối game: các trạng thái, xử lý input, thứ tự update/draw."""
 
 from __future__ import annotations
 
@@ -37,7 +37,7 @@ class Game:
         self.end_screen = EndScreen()
         self.hud = HUD()
 
-        # Initialized in start_level()
+        # Được khởi tạo trong start_level()
         self.level: GameMap | None = None
         self.economy: Economy | None = None
         self.waves: WaveManager | None = None
@@ -112,7 +112,7 @@ class Game:
                     self.state = GameState.MENU
                 continue
 
-            # PLAYING
+            # Đang chơi
             assert self.build_menu is not None
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
@@ -134,11 +134,11 @@ class Game:
             self._upgrade_selected_tower()
             return
 
-        # Ignore clicks on build bar
+        # Bỏ qua click vào thanh xây dựng
         if pos[1] >= Settings.SCREEN_HEIGHT - 78:
             return
 
-        # Click existing tower → select (upgrade/sell later)
+        # Click vào tower đã có → chọn (để upgrade/sell sau)
         for tower in self.towers:
             if tower.rect.collidepoint(pos):
                 self.selected_tower = tower
@@ -205,14 +205,14 @@ class Game:
 
         self.waves.update(dt)
 
-        # Enemies
+        # Quái
         for enemy in list(self.enemies):
             enemy.update(dt)
             if enemy.reach_end():
                 enemy.kill()
                 self._on_enemy_escaped()
 
-        # Towers + projectiles
+        # Trụ và đạn
         for tower in self.towers:
             gold = tower.update(dt, self.enemies, self.projectiles, self.soldiers, self.effects)
             if gold:

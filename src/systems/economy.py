@@ -1,4 +1,4 @@
-"""[Member A] Gold & lives."""
+"""[Member A] Vàng & mạng sống."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ class Economy:
             self.gold += amount
 
     def lose_life(self, n: int = 1) -> bool:
-        """Subtract lives. Returns True if player is still alive."""
+        """Trừ mạng sống. Trả về True nếu người chơi vẫn còn sống."""
         self.lives = max(0, self.lives - n)
         return self.lives > 0
 

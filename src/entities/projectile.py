@@ -1,4 +1,4 @@
-"""[Member B] Projectiles: arrow/bolt (single target) and bomb (AoE)."""
+"""[Member B] Đạn: mũi tên/tia (nhắm một mục tiêu) và bom (sát thương diện rộng)."""
 
 from __future__ import annotations
 
@@ -50,7 +50,7 @@ class Projectile(pygame.sprite.Sprite):
         if not self.alive_flag:
             return
 
-        # Retarget position; if target died, fly to last known / despawn
+        # Cập nhật lại vị trí mục tiêu; nếu mục tiêu đã chết thì bay đến vị trí cuối / biến mất
         if self.target is not None and getattr(self.target, "alive_flag", False):
             dest = self.target.pos
         else:

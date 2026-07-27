@@ -1,4 +1,4 @@
-"""[Member B] Enemies follow waypoints; expose path_progress for targeting."""
+"""[Member B] Quái đi theo các điểm mốc đường đi; cung cấp path_progress để nhắm mục tiêu."""
 
 from __future__ import annotations
 
@@ -43,9 +43,9 @@ class Enemy(pygame.sprite.Sprite):
         self.pos = pygame.Vector2(self.waypoints[0])
         self.path_progress = 0.0
         self.alive_flag = True
-        self.blocked_by: object | None = None  # Soldier engagement
+        self.blocked_by: object | None = None  # lính đang giao chiến với quái này
 
-        # sprite is drawn larger than the gameplay hit radius, purely for visibility
+        # sprite được vẽ lớn hơn bán kính va chạm thực tế, chỉ để dễ nhìn hơn
         size = max(1, int(self.radius * 2 * Settings.UNIT_SPRITE_SCALE))
         self._sprite_size = size
         self._fallback = pygame.Surface((size, size), pygame.SRCALPHA)

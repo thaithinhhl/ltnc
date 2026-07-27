@@ -1,4 +1,4 @@
-"""[Member B] Barracks soldiers — stand near path and block one enemy."""
+"""[Member B] Lính từ doanh trại — đứng gần đường đi và chặn một con quái."""
 
 from __future__ import annotations
 
@@ -44,7 +44,7 @@ class Soldier(pygame.sprite.Sprite):
         self._facing_left = False
         self._swing_count = 0
 
-        # sprite is drawn larger than the gameplay hit radius, purely for visibility
+        # sprite được vẽ lớn hơn bán kính va chạm thực tế, chỉ để dễ nhìn hơn
         size = max(1, int(self.radius * 2 * Settings.UNIT_SPRITE_SCALE))
         self._sprite_size = size
         self._fallback = pygame.Surface((size, size), pygame.SRCALPHA)
@@ -71,14 +71,14 @@ class Soldier(pygame.sprite.Sprite):
         return self._fallback
 
     def update(self, dt: float, enemies: pygame.sprite.Group, effects_group=None) -> int:
-        """Returns gold earned if this soldier killed something."""
+        """Trả về số vàng kiếm được nếu lính này giết được gì đó."""
         gold = 0
         if not self.alive_flag:
             return 0
 
         self._cooldown = max(0.0, self._cooldown - dt)
 
-        # Drop dead/invalid target
+        # Bỏ mục tiêu đã chết/không còn hợp lệ
         if self.target is not None and (
             not getattr(self.target, "alive_flag", False)
             or self.target.blocked_by is not self
@@ -109,12 +109,12 @@ class Soldier(pygame.sprite.Sprite):
                 self._cooldown = self.attack_rate
                 self._swing_count += 1
                 landed_hit = True
-                # Enemy hits back lightly
+                # Quái đánh trả nhẹ
                 self.hp -= 4
                 if self.hp <= 0:
                     self._die()
         else:
-            # Return home
+            # Trở về vị trí gốc
             home_dir = self.home - self.pos
             if home_dir.length() > 2:
                 if abs(home_dir.x) > 1e-2:

@@ -2,8 +2,8 @@
   "name": "Green Valley",
   "width": 960,
   "height": 640,
-  "background_color": [72, 130, 60],
-  "path_color": [170, 130, 70],
+  "background_color": [34, 58, 40],
+  "path_color": [104, 84, 54],
   "path_width": 42,
   "waypoints": [
     [0, 320],

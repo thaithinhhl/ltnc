@@ -1,4 +1,4 @@
-"""[Member B] One-shot particle effects (explosion/dust/fire) from Particle FX sheets."""
+"""[Member B] Hiệu ứng hạt chạy một lần (nổ/bụi/lửa) lấy từ các sheet Particle FX."""
 
 from __future__ import annotations
 

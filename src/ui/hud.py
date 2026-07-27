@@ -1,4 +1,4 @@
-"""[Member C] Top-left status bar: lives / gold / wave."""
+"""[Member C] Thanh trạng thái góc trên bên trái: mạng sống / vàng / đợt quái."""
 
 from __future__ import annotations
 
@@ -26,17 +26,17 @@ class HUD:
         pygame.draw.rect(surface, Settings.UI_PANEL, panel, border_radius=10)
         pygame.draw.rect(surface, (70, 80, 100), panel, 2, border_radius=10)
 
-        # Lives
+        # Mạng sống
         pygame.draw.circle(surface, Settings.HEART, (pad + 28, pad + 28), 10)
         lives_s = self.font.render(str(lives), True, Settings.WHITE)
         surface.blit(lives_s, (pad + 46, pad + 16))
 
-        # Gold
+        # Vàng
         pygame.draw.circle(surface, Settings.GOLD, (pad + 28, pad + 60), 10)
         gold_s = self.font.render(str(gold), True, Settings.GOLD)
         surface.blit(gold_s, (pad + 46, pad + 48))
 
-        # Wave
+        # Đợt quái
         wave_s = self.font.render(f"Wave {wave_index}/{wave_total}", True, Settings.WHITE)
         surface.blit(wave_s, (pad + 130, pad + 30))
 

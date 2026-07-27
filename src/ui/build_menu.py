@@ -1,4 +1,4 @@
-"""[Member C] Bottom build bar — select tower type with keys or click."""
+"""[Member C] Thanh xây dựng phía dưới — chọn loại trụ bằng phím hoặc click chuột."""
 
 from __future__ import annotations
 

@@ -1,43 +1,44 @@
-"""[Member A] Map: waypoints, path drawing, build slots."""
+"""[Member A] Bản đồ: các điểm mốc đường đi, vẽ đường, ô đặt trụ."""
 
 from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import ClassVar, Optional
 
 import pygame
 
 from src.core.settings import DATA_DIR, Settings
 
 
-def _smooth_path(points: list[pygame.Vector2], samples_per_segment: int = 16) -> list[pygame.Vector2]:
-    """Catmull-Rom spline through the given waypoints: rounds every corner into a curve
-    while still passing exactly through each original point (used for both movement and drawing,
-    so enemies always walk exactly along the drawn road)."""
+def _smooth_path(
+    points: list[pygame.Vector2], corner_radius: float = 26, samples_per_corner: int = 8
+) -> list[pygame.Vector2]:
+    """Giữ các đoạn giữa các điểm mốc thẳng (góc vuông), chỉ bo tròn một đoạn ngắn
+    hai bên mỗi khúc cua bên trong bằng đường cong bezier bậc hai, để con đường trông
+    như đường đất gấp khúc chỉ được làm mềm ở góc — không phải đường cong hoàn toàn.
+    Dùng chung cho cả di chuyển và vẽ, nên quái luôn đi đúng theo đường đã vẽ."""
     if len(points) < 3:
         return list(points)
 
-    padded = [points[0], *points, points[-1]]
-    smoothed: list[pygame.Vector2] = []
-    for i in range(1, len(padded) - 2):
-        p0, p1, p2, p3 = padded[i - 1], padded[i], padded[i + 1], padded[i + 2]
-        for step in range(samples_per_segment):
-            t = step / samples_per_segment
-            t2 = t * t
-            t3 = t2 * t
-            x = 0.5 * (
-                2 * p1.x
-                + (-p0.x + p2.x) * t
-                + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2
-                + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3
-            )
-            y = 0.5 * (
-                2 * p1.y
-                + (-p0.y + p2.y) * t
-                + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2
-                + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3
-            )
+    smoothed: list[pygame.Vector2] = [points[0]]
+    for i in range(1, len(points) - 1):
+        p0, p1, p2 = points[i - 1], points[i], points[i + 1]
+        in_vec = p1 - p0
+        out_vec = p2 - p1
+        in_len, out_len = in_vec.length(), out_vec.length()
+        r = min(corner_radius, in_len / 2, out_len / 2)
+        if r <= 1e-3:
+            smoothed.append(p1)
+            continue
+
+        a = p1 - in_vec.normalize() * r
+        b = p1 + out_vec.normalize() * r
+        smoothed.append(a)
+        for step in range(1, samples_per_corner + 1):
+            t = step / samples_per_corner
+            x = (1 - t) ** 2 * a.x + 2 * (1 - t) * t * p1.x + t**2 * b.x
+            y = (1 - t) ** 2 * a.y + 2 * (1 - t) * t * p1.y + t**2 * b.y
             smoothed.append(pygame.Vector2(x, y))
     smoothed.append(points[-1])
     return smoothed
@@ -103,15 +104,15 @@ class GameMap:
         return None
 
     _DECORATIONS = (
-        # (center_x, center_y, size, relative path under elements/, animation fps, time offset)
-        # fps=0 -> static prop; fps>0 -> looping animation (tree sway, grazing sheep, ...)
-        (80, 80, 56, "Terrain/Resources/Wood/Trees/Tree1.png", 3.0, 0.0),
-        (900, 520, 60, "Terrain/Resources/Wood/Trees/Tree3.png", 3.0, 1.2),
+        # (center_x, center_y, size, đường dẫn tương đối trong elements/, fps hoạt ảnh, độ lệch thời gian)
+        # fps=0 -> vật thể tĩnh; fps>0 -> hoạt ảnh lặp (cây đung đưa, cừu gặm cỏ, ...)
+        (80, 80, 56, "Terrain/Resources/Wood/Trees/Tree1.png", 0.0, 0.0),
+        (900, 520, 60, "Terrain/Resources/Wood/Trees/Tree3.png", 0.0, 0.0),
         (480, 560, 44, "Terrain/Decorations/Bushes/Bushe2.png", 3.5, 0.4),
         (860, 80, 40, "Terrain/Decorations/Rocks/Rock3.png", 0.0, 0.0),
         (40, 200, 38, "Terrain/Decorations/Bushes/Bushe1.png", 3.5, 0.9),
         (180, 40, 34, "Terrain/Decorations/Rocks/Rock2.png", 0.0, 0.0),
-        (620, 50, 36, "Terrain/Resources/Wood/Trees/Tree2.png", 3.0, 2.0),
+        (620, 50, 36, "Terrain/Resources/Wood/Trees/Tree2.png", 0.0, 0.0),
         (30, 460, 34, "Terrain/Decorations/Rocks/Rock4.png", 0.0, 0.0),
         (150, 580, 40, "Terrain/Decorations/Bushes/Bushe4.png", 3.5, 1.7),
         (860, 420, 42, "Terrain/Resources/Meat/Sheep/Sheep_Idle.png", 4.0, 0.5),
@@ -119,7 +120,7 @@ class GameMap:
         (430, 30, 26, "Terrain/Resources/Gold/Gold Stones/Gold Stone 4.png", 0.0, 0.0),
     )
 
-    # small rocks bordering the path, alternating sides, cycled for variety
+    # đá nhỏ viền dọc theo đường đi, luân phiên hai bên, xoay vòng để đa dạng
     _PATH_ROCKS = (
         "Terrain/Decorations/Rocks/Rock1.png",
         "Terrain/Decorations/Rocks/Rock2.png",
@@ -127,24 +128,65 @@ class GameMap:
     )
 
     def draw(self, surface: pygame.Surface, assets=None, mouse_pos: tuple[int, int] | None = None) -> None:
-        surface.fill(self.background_color)
+        self._draw_ground(surface)
         self._draw_path(surface, assets)
 
-        # decorations: real Tiny Swords sprites (some animated), falling back to a green blob
+        # vật trang trí: sprite thật từ Tiny Swords (một số có hoạt ảnh), nếu không có thì vẽ hình tròn xanh thay thế
         for cx, cy, size, rel_path, fps, offset in self._DECORATIONS:
             img = assets.get_decoration(rel_path, size, fps, offset) if assets else None
             if img is not None:
                 surface.blit(img, img.get_rect(center=(cx, cy)))
             else:
-                pygame.draw.circle(surface, (40, 100, 40), (cx, cy), size // 2)
+                pygame.draw.circle(surface, (30, 55, 35), (cx, cy), size // 2)
 
         for slot in self.slots:
             self._draw_slot(surface, slot, mouse_pos)
 
+        surface.blit(self._get_vignette(self.size), (0, 0))
+
+    _TILE_SIZE = 64
+    _vignette_cache: ClassVar[dict[tuple[int, int], pygame.Surface]] = {}
+
+    def _draw_ground(self, surface: pygame.Surface) -> None:
+        """Tô màu phẳng sẽ trông đơn điệu và nhạt nhòa; kẻ ca-rô mờ hai tông màu cùng
+        sắc tối tạo cảm giác cỏ loang lổ, sờn cũ mà không cần ảnh texture nền thật."""
+        base = self.background_color
+        alt = tuple(max(0, c - 9) for c in base)
+        w, h = self.size
+        tile = self._TILE_SIZE
+        for ty in range(0, h, tile):
+            row = ty // tile
+            for tx in range(0, w, tile):
+                col = tx // tile
+                color = alt if (row + col) % 2 == 0 else base
+                surface.fill(color, (tx, ty, tile, tile))
+
+    @classmethod
+    def _get_vignette(cls, size: tuple[int, int]) -> pygame.Surface:
+        """Làm tối mềm các góc để bản đồ có cảm giác ánh sáng trầm hơn, bớt phẳng.
+
+        Chỉ dựng một lần cho mỗi kích thước bản đồ ở độ phân giải thấp (vòng lặp
+        từng pixel rẻ) rồi phóng to mượt và cache lại, nên vẽ lại nhiều lần không tốn gì thêm.
+        """
+        if size not in cls._vignette_cache:
+            w, h = size
+            small_w, small_h = max(1, w // 10), max(1, h // 10)
+            small = pygame.Surface((small_w, small_h), pygame.SRCALPHA)
+            cx, cy = small_w / 2, small_h / 2
+            max_dist = (cx ** 2 + cy ** 2) ** 0.5
+            for y in range(small_h):
+                for x in range(small_w):
+                    dist = ((x - cx) ** 2 + (y - cy) ** 2) ** 0.5
+                    t = min(1.0, dist / max_dist)
+                    alpha = int(max(0.0, t - 0.35) / 0.65 * 110)
+                    small.set_at((x, y), (0, 0, 0, alpha))
+            cls._vignette_cache[size] = pygame.transform.smoothscale(small, (w, h))
+        return cls._vignette_cache[size]
+
     @staticmethod
     def _draw_thick_polyline(surface: pygame.Surface, points, color, width: int) -> None:
-        """pygame.draw.lines leaves a notch at sharp joints on thick lines; patch each
-        joint with a filled circle so curved/angled paths render as one solid ribbon."""
+        """pygame.draw.lines để lại khe hở ở các khớp nối gấp khi vẽ nét dày; vá mỗi
+        khớp nối bằng một hình tròn đặc để đường cong/gấp khúc hiện thành một dải liền mạch."""
         pygame.draw.lines(surface, color, False, points, width)
         radius = width // 2
         for p in points:
@@ -156,10 +198,10 @@ class GameMap:
         points = [(int(p.x), int(p.y)) for p in self.waypoints]
         w = self.path_width
 
-        # layered dirt road: dark border -> base color -> worn lighter center track
-        self._draw_thick_polyline(surface, points, (95, 68, 40), w + 8)
+        # đường đất nhiều lớp: viền tối -> màu nền -> vệt giữa sáng hơn do mòn
+        self._draw_thick_polyline(surface, points, (52, 38, 24), w + 8)
         self._draw_thick_polyline(surface, points, self.path_color, w)
-        self._draw_thick_polyline(surface, points, (208, 178, 122), max(4, w // 3))
+        self._draw_thick_polyline(surface, points, (140, 116, 82), max(4, w // 3))
 
         self._scatter_path_rocks(surface, points, w, assets)
 
@@ -202,9 +244,9 @@ class GameMap:
         else:
             pad_color = Settings.SLOT_FREE
 
-        pygame.draw.circle(surface, (35, 28, 18), (cx, cy), r + 4)       # ground shadow
-        pygame.draw.circle(surface, (120, 95, 60), (cx, cy), r + 1)      # wood/stone foundation ring
-        pygame.draw.circle(surface, pad_color, (cx, cy), r - 3)          # state pad
-        pygame.draw.circle(surface, (20, 40, 20), (cx, cy), r, 2)        # outline
+        pygame.draw.circle(surface, (35, 28, 18), (cx, cy), r + 4)       # bóng trên nền đất
+        pygame.draw.circle(surface, (120, 95, 60), (cx, cy), r + 1)      # vòng nền gỗ/đá
+        pygame.draw.circle(surface, pad_color, (cx, cy), r - 3)          # phần đệm thể hiện trạng thái
+        pygame.draw.circle(surface, (20, 40, 20), (cx, cy), r, 2)        # viền ngoài
         if hovered:
             pygame.draw.circle(surface, Settings.SLOT_HOVER, (cx, cy), r + 6, 2)

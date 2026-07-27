@@ -1,4 +1,4 @@
-"""[Member C] Main menu and win/lose screens."""
+"""[Member C] Menu chính và màn hình thắng/thua."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ class MainMenu:
         self.start_rect = pygame.Rect(0, 0, 220, 56)
 
     def handle_event(self, event: pygame.event.Event) -> str | None:
-        """Returns 'start' when player begins the game."""
+        """Trả về 'start' khi người chơi bắt đầu ván chơi."""
         if event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_SPACE):
             return "start"
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
@@ -25,7 +25,7 @@ class MainMenu:
 
     def draw(self, surface: pygame.Surface) -> None:
         surface.fill((35, 70, 40))
-        # path decoration
+        # trang trí đường đi
         pygame.draw.lines(
             surface,
             (150, 110, 60),

@@ -1,4 +1,4 @@
-"""[Member A] Wave spawning from data/waves.json."""
+"""[Member A] Sinh quái theo đợt (wave) từ data/waves.json."""
 
 from __future__ import annotations
 
@@ -14,10 +14,10 @@ from src.entities.enemy import Enemy
 
 
 class WaveState(Enum):
-    IDLE = auto()          # waiting for player to start next wave
+    IDLE = auto()          # đang chờ người chơi bắt đầu đợt tiếp theo
     SPAWNING = auto()
-    IN_PROGRESS = auto()   # all spawned, waiting for clears
-    COMPLETE = auto()      # all waves done
+    IN_PROGRESS = auto()   # đã sinh hết quái, đang chờ dọn sạch
+    COMPLETE = auto()      # đã xong tất cả các đợt
 
 
 class WaveManager:
@@ -40,7 +40,7 @@ class WaveManager:
         self.assets = assets
         self.effects_group = effects_group
 
-        self.wave_index = 0  # 0-based; display as +1
+        self.wave_index = 0  # bắt đầu từ 0; hiển thị thì +1
         self.state = WaveState.IDLE
         self._queue: list[str] = []
         self._timer = 0.0

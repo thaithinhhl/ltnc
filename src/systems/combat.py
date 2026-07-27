@@ -1,4 +1,4 @@
-"""[Member B] Targeting helpers and damage application."""
+"""[Member B] Các hàm hỗ trợ nhắm mục tiêu và áp dụng sát thương."""
 
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ def find_target(
 
 
 def apply_damage(enemy, raw_damage: float) -> int:
-    """Apply damage considering armor. Returns gold reward if killed, else 0."""
+    """Áp dụng sát thương có tính giáp. Trả về vàng thưởng nếu hạ gục, ngược lại trả về 0."""
     armor = getattr(enemy, "armor", 0)
     dealt = max(1, int(raw_damage - armor))
     enemy.hp -= dealt

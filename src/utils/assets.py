@@ -1,4 +1,4 @@
-"""[Member C] Asset & JSON loading helpers."""
+"""[Member C] Các hàm hỗ trợ tải asset & JSON."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ def load_json(path: Path) -> dict:
 
 
 class SpriteSheet:
-    """A horizontal strip of equal-width square frames (Tiny Swords convention)."""
+    """Một dải ngang gồm các khung hình vuông cùng độ rộng (theo quy ước Tiny Swords)."""
 
     def __init__(self, surface: pygame.Surface) -> None:
         self.sheet = surface
@@ -30,10 +30,10 @@ class SpriteSheet:
 
 
 class AssetStore:
-    """Loads gameplay sprites, preferring the Tiny Swords pack in elements/.
+    """Tải sprite gameplay, ưu tiên dùng bộ Tiny Swords trong elements/.
 
-    Falls back to a flat placeholder surface whenever a real asset is
-    missing, so the game keeps running before/without the art dropped in.
+    Nếu thiếu asset thật thì dùng surface trơn thay thế, để game vẫn
+    chạy được kể cả khi chưa có (hoặc không có) hình ảnh thật.
     """
 
     def __init__(self) -> None:
@@ -42,7 +42,7 @@ class AssetStore:
         self.towers = load_json(DATA_DIR / "towers.json")
         self.enemies = load_json(DATA_DIR / "enemies.json")
 
-    # ---- legacy placeholder loader (kept for anything not yet mapped) ----
+    # ---- bộ tải placeholder cũ (giữ lại cho những gì chưa được ánh xạ) ----
     def get_image(self, name: str, size: tuple[int, int] = (32, 32), color=(200, 200, 200)) -> pygame.Surface:
         key = f"{name}_{size[0]}x{size[1]}"
         if key in self._images and self._images[key] is not None:
@@ -62,7 +62,7 @@ class AssetStore:
         self._images[key] = surf
         return surf
 
-    # ---- Tiny Swords pack loaders (elements/) ----
+    # ---- bộ tải cho bộ Tiny Swords (elements/) ----
     def _load_raw(self, rel_path: str) -> pygame.Surface | None:
         path = ELEMENTS_DIR / rel_path
         if not path.exists():
@@ -95,9 +95,11 @@ class AssetStore:
         flip: bool = False,
         time_offset: float = 0.0,
     ) -> pygame.Surface | None:
-        """A live-animated, size x size frame from Units/<faction> Units/<unit>/<unit>_<anim>.png.
+        """Một khung hình kích thước size x size, có hoạt ảnh trực tiếp, lấy từ
+        Units/<faction> Units/<unit>/<unit>_<anim>.png.
 
-        time_offset (seconds) desyncs same-unit instances so a crowd doesn't animate in lockstep.
+        time_offset (giây) làm lệch thời gian giữa các thực thể cùng loại, để một
+        nhóm đơn vị không hoạt ảnh đồng bộ y hệt nhau.
         """
         sheet = self.get_sheet(f"Units/{faction} Units/{unit}/{unit}_{anim}.png")
         if sheet is None:
@@ -113,7 +115,7 @@ class AssetStore:
         return self._images[key]
 
     def get_effect_frame(self, rel_path: str, size: int, index: int) -> pygame.Surface | None:
-        """One frame (by index) of a Particle FX sheet, scaled to size x size. None past the last frame."""
+        """Một khung hình (theo index) của sheet Particle FX, co giãn về size x size. Trả về None nếu vượt quá khung cuối."""
         sheet = self.get_sheet(rel_path)
         if sheet is None or index >= sheet.frame_count:
             return None
@@ -123,7 +125,7 @@ class AssetStore:
         return self._images[key]
 
     def get_building(self, faction: str, building: str, max_size: int) -> pygame.Surface | None:
-        """A building sprite scaled so its longest side is max_size (aspect preserved)."""
+        """Sprite công trình được co giãn sao cho cạnh dài nhất bằng max_size (giữ tỉ lệ)."""
         key = f"building::{faction}::{building}::{max_size}"
         if key not in self._images:
             raw = self.get_static(f"Buildings/{faction} Buildings/{building}.png")
@@ -131,7 +133,7 @@ class AssetStore:
         return self._images[key]
 
     def get_item(self, rel_path: str, max_size: int) -> pygame.Surface | None:
-        """A single static image (e.g. an arrow), scaled to fit max_size (aspect preserved)."""
+        """Một ảnh tĩnh đơn lẻ (ví dụ mũi tên), co giãn cho vừa max_size (giữ tỉ lệ)."""
         key = f"item::{rel_path}::{max_size}"
         if key not in self._images:
             raw = self.get_static(rel_path)
@@ -141,9 +143,9 @@ class AssetStore:
     def get_decoration(
         self, rel_path: str, size: int, fps: float = 0.0, time_offset: float = 0.0
     ) -> pygame.Surface | None:
-        """A frame of a decoration sheet, scaled to a size x size square.
+        """Một khung hình của sheet trang trí, co giãn về hình vuông size x size.
 
-        fps=0 freezes on frame 0 (static prop); fps>0 animates it (tree sway, grazing sheep, ...).
+        fps=0 giữ nguyên khung 0 (vật thể tĩnh); fps>0 tạo hoạt ảnh (cây đung đưa, cừu gặm cỏ, ...).
         """
         sheet = self.get_sheet(rel_path)
         if sheet is None:

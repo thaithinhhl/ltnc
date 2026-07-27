@@ -1,4 +1,4 @@
-"""[Member B] Tower types: archer, mage, artillery, barracks."""
+"""[Member B] Các loại trụ: cung thủ, pháp sư, pháo binh, doanh trại."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from src.entities.projectile import Projectile
 from src.entities.soldier import Soldier
 from src.systems.combat import find_target
 
-# projectile kind -> (Particle FX relative path, size, fps) played on impact
+# loại đạn -> (đường dẫn tương đối Particle FX, kích thước, fps) phát khi va chạm
 IMPACT_EFFECTS = {
     "arrow": ("Particle FX/Dust_01.png", 28, 18.0),
     "bolt": ("Particle FX/Fire_01.png", 34, 16.0),
@@ -18,7 +18,7 @@ IMPACT_EFFECTS = {
 
 class Tower(pygame.sprite.Sprite):
     MAX_LEVEL = 3
-    # level -> faction skin: towers visibly re-skin as they level up
+    # cấp độ -> phe (faction) skin: trụ đổi hình dáng rõ rệt khi lên cấp
     LEVEL_FACTIONS = {1: "Black", 2: "Blue", 3: "Yellow"}
 
     def __init__(self, tower_id: str, data: dict, slot, assets=None) -> None:
@@ -62,7 +62,7 @@ class Tower(pygame.sprite.Sprite):
 
     def _refresh_image(self) -> None:
         self.image = self._build_image()
-        # centered on the slot, nudged up slightly so the building doesn't look sunken
+        # canh giữa tại ô đặt, đẩy lên một chút để công trình không trông như bị lún
         nudge = int(self.image.get_height() * 0.12)
         self.rect = self.image.get_rect(center=(int(self.pos.x), int(self.pos.y) - nudge))
 
@@ -74,7 +74,7 @@ class Tower(pygame.sprite.Sprite):
         count = int(self.data.get("soldier_count", 3))
         hp = float(self.data.get("soldier_hp", 40))
         unit = self.data.get("soldier_unit", "Warrior")
-        # Place soldiers toward the nearest path-ish offset (simple fan)
+        # Đặt lính theo các vị trí lệch gần đường đi (kiểu quạt đơn giản)
         offsets = [(-18, 28), (0, 36), (18, 28)]
         for i in range(count):
             ox, oy = offsets[i % len(offsets)]
@@ -96,7 +96,7 @@ class Tower(pygame.sprite.Sprite):
         return base * self.level
 
     def upgrade(self) -> bool:
-        """Level up (max 3): faster fire rate + a bit more damage/range, and a Black -> Blue -> Yellow re-skin."""
+        """Lên cấp (tối đa 3): tốc độ bắn nhanh hơn, thêm chút sát thương/tầm bắn, và đổi skin Đen -> Xanh dương -> Vàng."""
         if not self.can_upgrade():
             return False
         self.level += 1
@@ -123,12 +123,12 @@ class Tower(pygame.sprite.Sprite):
         soldier_group: pygame.sprite.Group,
         effects_group: pygame.sprite.Group | None = None,
     ) -> int:
-        """Update tower. Returns gold earned this frame (from soldiers/kills)."""
+        """Cập nhật trụ. Trả về số vàng kiếm được trong khung hình này (từ lính/hạ gục quái)."""
         gold = 0
         self._cooldown = max(0.0, self._cooldown - dt)
 
         if self.is_barracks:
-            # Ensure soldiers are in the group
+            # Đảm bảo lính đã có trong group
             for s in self.soldiers:
                 if s.alive_flag and s not in soldier_group:
                     soldier_group.add(s)

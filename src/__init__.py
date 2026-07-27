@@ -1,1 +1,1 @@
-# Kingdom Defense package root
+# Thư mục gốc của package Kingdom Defense
