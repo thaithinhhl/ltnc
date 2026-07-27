@@ -173,7 +173,64 @@ ltnc/
 
 ---
 
-## VII. Lịch 14 ngày (gợi ý)
+## VII. Giải thích chức năng từng file
+
+### `main.py`
+Điểm khởi chạy duy nhất: thêm thư mục gốc vào `sys.path`, `pygame.init()`, tạo cửa sổ theo `Settings`, dựng `Game` rồi gọi `game.run()`. Không chứa logic gameplay.
+
+### `src/core/` — khung xương & điều phối *(Member A)*
+| File | Chức năng |
+| :--- | :--- |
+| `settings.py` | Hằng số toàn cục (kích thước màn hình, FPS, bảng màu, đường dẫn thư mục). Mọi module khác import từ đây thay vì hard-code số. |
+| `map.py` | Class `GameMap` — nạp waypoints/build slots từ `data/maps/*.json`, làm mượt đường đi (`_smooth_path`: giữ góc vuông, chỉ bo tròn nhẹ mỗi khúc cua), vẽ nền/đường/trang trí/ô đặt trụ. |
+| `game.py` | Class `Game` — "nhạc trưởng": giữ state (`MENU/PLAYING/WIN/LOSE`), routing input chuột/phím, gọi update/draw của mọi hệ thống khác đúng thứ tự mỗi khung hình. |
+
+### `src/entities/` — các thực thể sống trong scene *(Member B)*
+| File | Chức năng |
+| :--- | :--- |
+| `enemy.py` | Class `Enemy` — quái đi theo waypoints, dừng lại nếu bị lính chặn (`blocked_by`), phát hiệu ứng khi chết. |
+| `tower.py` | Class `Tower` — trụ tự tìm mục tiêu và bắn đạn; nếu là `barracks` thì sinh và quản lý lính (`Soldier`); có nâng cấp đổi skin theo cấp. |
+| `soldier.py` | Class `Soldier` — lính từ doanh trại, ra chặn quái gần đường, cận chiến, hết máu thì chết và nhả mục tiêu. |
+| `projectile.py` | Class `Projectile` — đạn bay từ trụ đến quái (tên/tia bắn một mục tiêu) hoặc bom (nổ diện rộng). |
+| `effect.py` | Class `Effect` — hiệu ứng hạt chạy một lần (nổ/bụi/lửa), hết animation thì tự huỷ (`kill()`). |
+
+### `src/systems/` — luật chơi thuần logic, không giữ đồ hoạ *(Member A/B)*
+| File | Chức năng |
+| :--- | :--- |
+| `combat.py` | Hàm dùng chung: `find_target` (trụ tìm quái trong tầm, ưu tiên quái đi xa nhất trên path), `apply_damage`/`apply_aoe_damage` (trừ HP theo giáp, trả vàng khi hạ gục). |
+| `economy.py` | Class `Economy` — quản lý vàng, điểm, mạng sống người chơi. |
+| `wave_manager.py` | Class `WaveManager` — đọc `data/waves.json`, sinh quái theo hàng đợi + độ trễ, theo dõi state của từng đợt (`IDLE/SPAWNING/IN_PROGRESS/COMPLETE`). |
+
+### `src/ui/` — giao diện vẽ lên màn hình *(Member C)*
+| File | Chức năng |
+| :--- | :--- |
+| `hud.py` | Class `HUD` — bảng góc trên-trái hiển thị mạng/vàng/đợt quái. |
+| `build_menu.py` | Class `BuildMenu` — thanh dưới cùng chọn loại trụ bằng phím `1`–`4` hoặc click. |
+| `menu.py` | Màn hình menu chính và màn hình kết thúc (thắng/thua). |
+
+### `src/utils/` — hạ tầng dùng chung *(Member C)*
+| File | Chức năng |
+| :--- | :--- |
+| `assets.py` | Class `AssetStore` — nạp & cache ảnh/spritesheet từ `elements/`, cắt frame animation theo thời gian thực (`pygame.time.get_ticks()`); thiếu asset thì trả `None` để nơi gọi tự vẽ hình thay thế. |
+
+### `data/` — cấu hình dạng dữ liệu, không phải code
+Chỉ số tháp (`towers.json`), quái (`enemies.json`), kịch bản wave (`waves.json`), dữ liệu map (`maps/level_01.json`) — chỉnh cân bằng game ở đây, không cần sửa Python.
+
+### Luồng phụ thuộc tổng quát
+```text
+main.py
+  └─ Game (core/game.py)
+       ├─ GameMap (core/map.py) ─ đọc data/maps/*.json
+       ├─ WaveManager (systems/wave_manager.py) ─ đọc data/waves.json, sinh Enemy
+       ├─ Tower / Soldier / Projectile / Effect (entities/*) ─ dùng systems/combat.py để tính sát thương
+       ├─ Economy (systems/economy.py) ─ theo dõi vàng/mạng
+       ├─ HUD / BuildMenu / MainMenu (ui/*)
+       └─ AssetStore (utils/assets.py) ─ mọi entity/map dùng để lấy ảnh từ elements/
+```
+
+---
+
+## VIII. Lịch 14 ngày (gợi ý)
 
 | Ngày | A — Core | B — Combat | C — UI/Data |
 | :---: | :--- | :--- | :--- |
@@ -188,7 +245,7 @@ ltnc/
 
 ---
 
-## VIII. Chạy dự án
+## IX. Chạy dự án
 
 ```bash
 python -m venv .venv
@@ -208,7 +265,7 @@ python main.py
 
 ---
 
-## IX. Use case matrix
+## X. Use case matrix
 
 | Chức năng | Actor | Logic |
 | :--- | :--- | :--- |
