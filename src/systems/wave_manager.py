@@ -92,7 +92,3 @@ class WaveManager:
                 self.state = WaveState.COMPLETE
             else:
                 self.state = WaveState.IDLE
-
-    def notify_escape(self) -> None:
-        if self.on_enemy_escaped:
-            self.on_enemy_escaped()

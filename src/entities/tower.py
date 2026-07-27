@@ -120,11 +120,6 @@ class Tower(pygame.sprite.Sprite):
             soldier.faction = self.faction
         return True
 
-    # Lấy số tiền thu về khi bán trụ
-    def sell_value(self) -> int:
-        refund = float(self.data.get("sell_refund", 0.5))
-        return int(self.cost * refund + (self.level - 1) * 20 * refund)
-
     # Giảm cooldown và tìm quái nhắm bắn
     def update(
         self,

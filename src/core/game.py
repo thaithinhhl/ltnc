@@ -69,7 +69,6 @@ class Game:
 
         for slot in self.level.slots:
             slot.occupied = False
-            slot.tower = None
 
         self.waves = WaveManager(
             enemy_data=self.assets.enemies,
@@ -165,7 +164,6 @@ class Game:
 
         tower = Tower.create(tid, slot, self.assets.towers, self.assets)
         slot.occupied = True
-        slot.tower = tower
         self.towers.add(tower)
         for s in tower.soldiers:
             self.soldiers.add(s)

@@ -47,7 +47,6 @@ class BuildSlot:
     id: str
     pos: pygame.Vector2
     occupied: bool = False
-    tower: object | None = None
     radius: int = 22
 
     # Click có trong ô không
@@ -95,10 +94,6 @@ class GameMap:
     # Lấy waypoints
     def get_waypoints(self) -> list[pygame.Vector2]:
         return list(self.waypoints)
-
-    # Lấy ô xây tháp
-    def get_build_slots(self) -> list[BuildSlot]:
-        return self.slots
 
     # Tìm ô theo click
     def slot_at(self, pos: tuple[float, float]) -> Optional[BuildSlot]:
