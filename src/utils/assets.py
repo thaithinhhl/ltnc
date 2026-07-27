@@ -8,64 +8,62 @@ from pathlib import Path
 import pygame
 
 from src.core.settings import DATA_DIR, ELEMENTS_DIR
+
+
 def load_json(path: Path) -> dict:
+    # Đọc file JSON từ ổ đĩa
     with path.open(encoding="utf-8") as f:
         return json.load(f)
 
 
-# Đọc và cắt tấm ảnh lớn chứa nhiều khung hình nhỏ
 class SpriteSheet:
-    """Một dải ngang gồm các khung hình vuông cùng độ rộng (theo quy ước Tiny Swords)."""
-
+    # Cắt dải ảnh ngang thành nhiều khung hình vuông bằng nhau
     def __init__(self, surface: pygame.Surface) -> None:
         self.sheet = surface
         width, height = surface.get_size()
-        self.frame_size = max(1, height)
-        self.frame_count = max(1, width // self.frame_size)
+        self.frame_size = max(1, height)              # cạnh mỗi khung = chiều cao ảnh
+        self.frame_count = max(1, width // self.frame_size)  # số khung trong dải
 
     def frame(self, index: int) -> pygame.Surface:
+        # Cắt và trả về khung thứ index
         rect = pygame.Rect((index % self.frame_count) * self.frame_size, 0, self.frame_size, self.frame_size)
         return self.sheet.subsurface(rect)
 
 
-# Trình quản lý tài nguyên, nạp và lưu đệm hình ảnh
 class AssetStore:
-    """Tải sprite gameplay, ưu tiên dùng bộ Tiny Swords trong elements/.
-
-    Nếu thiếu asset thật thì dùng surface trơn thay thế, để game vẫn
-    chạy được kể cả khi chưa có (hoặc không có) hình ảnh thật.
-    """
-
+    # Kho ảnh trung tâm, cache vào RAM để tránh đọc ổ đĩa nhiều lần
     def __init__(self) -> None:
-        self._images: dict[str, pygame.Surface | None] = {}
-        self._sheets: dict[str, SpriteSheet | None] = {}
+        self._images: dict[str, pygame.Surface | None] = {}  # ảnh đã scale/cắt
+        self._sheets: dict[str, SpriteSheet | None] = {}     # sprite sheet gốc
         self.towers = load_json(DATA_DIR / "towers.json")
         self.enemies = load_json(DATA_DIR / "enemies.json")
 
-    # ---- bộ tải cho bộ Tiny Swords (elements/) ----
     def _load_raw(self, rel_path: str) -> pygame.Surface | None:
+        # Tải ảnh thô từ elements/; trả None nếu không tìm thấy
         path = ELEMENTS_DIR / rel_path
         if not path.exists():
             return None
         return pygame.image.load(str(path)).convert_alpha()
 
     def _scale_to_fit(self, raw: pygame.Surface, max_size: int) -> pygame.Surface:
+        # Co giãn giữ tỉ lệ, cạnh dài nhất = max_size
         w, h = raw.get_size()
         scale = max_size / max(w, h)
         return pygame.transform.smoothscale(raw, (max(1, round(w * scale)), max(1, round(h * scale))))
 
     def get_sheet(self, rel_path: str) -> SpriteSheet | None:
+        # Lấy SpriteSheet từ cache hoặc tải mới
         if rel_path not in self._sheets:
             raw = self._load_raw(rel_path)
             self._sheets[rel_path] = SpriteSheet(raw) if raw is not None else None
         return self._sheets[rel_path]
 
     def get_static(self, rel_path: str) -> pygame.Surface | None:
+        # Lấy ảnh tĩnh từ cache hoặc tải mới (không scale)
         if rel_path not in self._images:
             self._images[rel_path] = self._load_raw(rel_path)
         return self._images[rel_path]
 
-    # Lấy ảnh động của lính/quái theo khung thời gian
     def get_unit_frame(
         self,
         faction: str,
@@ -76,12 +74,7 @@ class AssetStore:
         flip: bool = False,
         time_offset: float = 0.0,
     ) -> pygame.Surface | None:
-        """Một khung hình kích thước size x size, có hoạt ảnh trực tiếp, lấy từ
-        Units/<faction> Units/<unit>/<unit>_<anim>.png.
-
-        time_offset (giây) làm lệch thời gian giữa các thực thể cùng loại, để một
-        nhóm đơn vị không hoạt ảnh đồng bộ y hệt nhau.
-        """
+        # Lấy khung hoạt ảnh lính/quái theo thời gian thực; flip khi đi trái
         sheet = self.get_sheet(f"Units/{faction} Units/{unit}/{unit}_{anim}.png")
         if sheet is None:
             return None
@@ -96,7 +89,7 @@ class AssetStore:
         return self._images[key]
 
     def get_effect_frame(self, rel_path: str, size: int, index: int) -> pygame.Surface | None:
-        """Một khung hình (theo index) của sheet Particle FX, co giãn về size x size. Trả về None nếu vượt quá khung cuối."""
+        # Lấy khung hiệu ứng hạt theo index; trả None khi hết khung (animation kết thúc)
         sheet = self.get_sheet(rel_path)
         if sheet is None or index >= sheet.frame_count:
             return None
@@ -106,7 +99,7 @@ class AssetStore:
         return self._images[key]
 
     def get_building(self, faction: str, building: str, max_size: int) -> pygame.Surface | None:
-        """Sprite công trình được co giãn sao cho cạnh dài nhất bằng max_size (giữ tỉ lệ)."""
+        # Lấy ảnh tháp đã scale; đường dẫn: Buildings/{faction} Buildings/{building}.png
         key = f"building::{faction}::{building}::{max_size}"
         if key not in self._images:
             raw = self.get_static(f"Buildings/{faction} Buildings/{building}.png")
@@ -114,7 +107,7 @@ class AssetStore:
         return self._images[key]
 
     def get_item(self, rel_path: str, max_size: int) -> pygame.Surface | None:
-        """Một ảnh tĩnh đơn lẻ (ví dụ mũi tên), co giãn cho vừa max_size (giữ tỉ lệ)."""
+        # Lấy ảnh vật phẩm nhỏ (mũi tên...) đã scale
         key = f"item::{rel_path}::{max_size}"
         if key not in self._images:
             raw = self.get_static(rel_path)
@@ -124,10 +117,7 @@ class AssetStore:
     def get_decoration(
         self, rel_path: str, size: int, fps: float = 0.0, time_offset: float = 0.0
     ) -> pygame.Surface | None:
-        """Một khung hình của sheet trang trí, co giãn về hình vuông size x size.
-
-        fps=0 giữ nguyên khung 0 (vật thể tĩnh); fps>0 tạo hoạt ảnh (cây đung đưa, cừu gặm cỏ, ...).
-        """
+        # Lấy khung trang trí bản đồ; fps=0 thì ảnh tĩnh, fps>0 thì hoạt ảnh
         sheet = self.get_sheet(rel_path)
         if sheet is None:
             return None
