@@ -7,9 +7,7 @@ from pathlib import Path
 
 import pygame
 
-from src.core.settings import ASSETS_DIR, DATA_DIR, ELEMENTS_DIR
-
-
+from src.core.settings import DATA_DIR, ELEMENTS_DIR
 def load_json(path: Path) -> dict:
     with path.open(encoding="utf-8") as f:
         return json.load(f)
@@ -43,26 +41,6 @@ class AssetStore:
         self._sheets: dict[str, SpriteSheet | None] = {}
         self.towers = load_json(DATA_DIR / "towers.json")
         self.enemies = load_json(DATA_DIR / "enemies.json")
-
-    # ---- bộ tải placeholder cũ (giữ lại cho những gì chưa được ánh xạ) ----
-    def get_image(self, name: str, size: tuple[int, int] = (32, 32), color=(200, 200, 200)) -> pygame.Surface:
-        key = f"{name}_{size[0]}x{size[1]}"
-        if key in self._images and self._images[key] is not None:
-            return self._images[key]
-
-        for ext in (".png", ".jpg"):
-            path = ASSETS_DIR / "sprites" / f"{name}{ext}"
-            if path.exists():
-                img = pygame.image.load(str(path)).convert_alpha()
-                img = pygame.transform.smoothscale(img, size)
-                self._images[key] = img
-                return img
-
-        surf = pygame.Surface(size, pygame.SRCALPHA)
-        surf.fill((*color, 255))
-        pygame.draw.rect(surf, (20, 20, 20), surf.get_rect(), 2)
-        self._images[key] = surf
-        return surf
 
     # ---- bộ tải cho bộ Tiny Swords (elements/) ----
     def _load_raw(self, rel_path: str) -> pygame.Surface | None:
