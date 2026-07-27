@@ -14,10 +14,7 @@ from src.core.settings import DATA_DIR, Settings
 def _smooth_path(
     points: list[pygame.Vector2], corner_radius: float = 26, samples_per_corner: int = 8
 ) -> list[pygame.Vector2]:
-    """Giữ các đoạn giữa các điểm mốc thẳng (góc vuông), chỉ bo tròn một đoạn ngắn
-    hai bên mỗi khúc cua bên trong bằng đường cong bezier bậc hai, để con đường trông
-    như đường đất gấp khúc chỉ được làm mềm ở góc — không phải đường cong hoàn toàn.
-    Dùng chung cho cả di chuyển và vẽ, nên quái luôn đi đúng theo đường đã vẽ."""
+    """Giữ các đoạn giữa các điểm mốc thẳng (góc vuông), chỉ bo tròn"""
     if len(points) < 3:
         return list(points)
 
