@@ -15,10 +15,10 @@ from src.entities.enemy import Enemy
 
 # Quản lý các trạng thái của đợt tấn công
 class WaveState(Enum):
-    IDLE = auto()          # đang chờ người chơi bắt đầu đợt tiếp theo
+    IDLE = auto()
     SPAWNING = auto()
-    IN_PROGRESS = auto()   # đã sinh hết quái, đang chờ dọn sạch
-    COMPLETE = auto()      # đã xong tất cả các đợt
+    IN_PROGRESS = auto()
+    COMPLETE = auto()
 
 
 # Điều phối việc sinh ra quái vật theo lịch trình json
