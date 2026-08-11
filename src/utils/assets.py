@@ -75,6 +75,8 @@ class AssetStore:
         time_offset: float = 0.0,
     ) -> pygame.Surface | None:
         # Lấy khung hoạt ảnh lính/quái theo thời gian thực; flip khi đi trái
+        # time_offset lệch pha animation theo từng instance, để nhiều lính/quái cùng loại
+        # không chạy animation đồng bộ y hệt nhau khi cùng dùng pygame.time.get_ticks()
         sheet = self.get_sheet(f"Units/{faction} Units/{unit}/{unit}_{anim}.png")
         if sheet is None:
             return None
@@ -90,6 +92,8 @@ class AssetStore:
 
     def get_effect_frame(self, rel_path: str, size: int, index: int) -> pygame.Surface | None:
         # Lấy khung hiệu ứng hạt theo index; trả None khi hết khung (animation kết thúc)
+        # Khác với get_unit_frame/get_decoration (loop vô hạn qua modulo), hàm này KHÔNG loop —
+        # caller (Effect) tự tăng index và dựa vào giá trị None để biết khi nào tự kill()
         sheet = self.get_sheet(rel_path)
         if sheet is None or index >= sheet.frame_count:
             return None

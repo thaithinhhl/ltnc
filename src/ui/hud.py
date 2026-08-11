@@ -13,7 +13,7 @@ class HUD:
         self.font = pygame.font.Font(Settings.FONT_NAME, Settings.FONT_SIZE)
         self.small = pygame.font.Font(Settings.FONT_NAME, 18)
 
-    # Vẽ biểu tượng trái tim, túi vàng lên màn hình
+    # Vẽ chấm tròn màu đại diện icon mạng (đỏ) và vàng (vàng), không dùng ảnh icon thật
     def draw(
         self,
         surface: pygame.Surface,
@@ -43,5 +43,6 @@ class HUD:
         surface.blit(wave_s, (pad + 130, pad + 30))
 
         if hint:
+            # Đặt hint ở mép dưới màn hình (tách khỏi panel góc trên) để không đè lên thanh build menu
             hint_s = self.small.render(hint, True, (200, 210, 220))
             surface.blit(hint_s, (pad, Settings.SCREEN_HEIGHT - 36))

@@ -80,12 +80,14 @@ class WaveManager:
             if self._timer <= 0 and self._queue:
                 enemy_type = self._queue.pop(0)
                 data = self.enemy_data[enemy_type]
-                enemy = Enemy(enemy_type, data, self.waypoints, self.assets, self.effects_group)
+                enemy = Enemy(data, self.waypoints, self.assets, self.effects_group)
                 self.enemy_group.add(enemy)
                 self._timer = self._delay
             if not self._queue:
                 self.state = WaveState.IN_PROGRESS
 
+        # Cố ý dùng "if" độc lập (không phải elif): để một wave hết quái ngay khi vừa
+        # chuyển sang IN_PROGRESS vẫn được xét kết thúc luôn trong cùng lần update() này
         if self.state == WaveState.IN_PROGRESS and len(self.enemy_group) == 0:
             self.wave_index += 1
             if self.wave_index >= self.total_waves:

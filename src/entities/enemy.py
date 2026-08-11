@@ -17,15 +17,12 @@ class Enemy(pygame.sprite.Sprite):
     # Khởi tạo quái vật với các chỉ số từ dữ liệu JSON
     def __init__(
         self,
-        enemy_id: str,
         data: dict,
         waypoints: list[pygame.Vector2],
         assets=None,
         effects_group=None,
     ) -> None:
         super().__init__()
-        self.enemy_id = enemy_id
-        self.name = data["name"]
         self.max_hp = float(data["hp"])
         self.hp = self.max_hp
         self.speed = float(data["speed"])
@@ -68,7 +65,7 @@ class Enemy(pygame.sprite.Sprite):
                 return sprite
         return self._fallback
 
-    # Tiêu diệt quái, tạo hiệu ứng và trả về tiền thưởng
+    # Tiêu diệt quái và tạo hiệu ứng; tiền thưởng do nơi gọi đọc riêng qua thuộc tính reward
     def kill_reward(self) -> None:
         self.alive_flag = False
         if self.assets is not None and self.effects_group is not None:

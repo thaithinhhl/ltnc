@@ -65,6 +65,8 @@ class BuildMenu:
             self._buttons.append((rect, tid))
             x += 162
 
+        # x giữ nguyên giá trị cuối của vòng for phía trên (cố ý), để dòng tip luôn nằm
+        # ngay bên phải nút tháp cuối cùng
         tip = self.small.render(
             "SPACE: next wave  |  Click green slot to build  |  Click tower + U: upgrade  |  ESC: menu",
             True,

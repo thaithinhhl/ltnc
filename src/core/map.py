@@ -24,6 +24,7 @@ def _smooth_path(
         in_vec = p1 - p0
         out_vec = p2 - p1
         in_len, out_len = in_vec.length(), out_vec.length()
+        # Giới hạn bán kính bo góc theo nửa đoạn kề để 2 điểm bo không chồng lấn nhau trên đoạn ngắn
         r = min(corner_radius, in_len / 2, out_len / 2)
         if r <= 1e-3:
             smoothed.append(p1)
@@ -44,7 +45,6 @@ def _smooth_path(
 @dataclass
 # Ô xây tháp
 class BuildSlot:
-    id: str
     pos: pygame.Vector2
     occupied: bool = False
     radius: int = 22
@@ -57,7 +57,6 @@ class BuildSlot:
 @dataclass
 # Bản đồ, đường đi, ô xây
 class GameMap:
-    name: str
     size: tuple[int, int]
     background_color: tuple[int, int, int]
     path_color: tuple[int, int, int]
@@ -76,11 +75,10 @@ class GameMap:
 
         waypoints = _smooth_path([pygame.Vector2(x, y) for x, y in raw["waypoints"]])
         slots = [
-            BuildSlot(id=s["id"], pos=pygame.Vector2(s["x"], s["y"]))
+            BuildSlot(pos=pygame.Vector2(s["x"], s["y"]))
             for s in raw["build_slots"]
         ]
         return cls(
-            name=raw["name"],
             size=(raw["width"], raw["height"]),
             background_color=tuple(raw["background_color"]),
             path_color=tuple(raw["path_color"]),
@@ -162,6 +160,7 @@ class GameMap:
     @classmethod
     def _get_vignette(cls, size: tuple[int, int]) -> pygame.Surface:
         """Làm tối góc; cache theo kích thước."""
+        # Vòng lặp per-pixel bên dưới tốn chi phí nên chỉ tính 1 lần rồi cache, không tính lại mỗi frame
         if size not in cls._vignette_cache:
             w, h = size
             small_w, small_h = max(1, w // 10), max(1, h // 10)
@@ -200,7 +199,8 @@ class GameMap:
 
         self._scatter_path_rocks(surface, points, w, assets)
 
-    # Rải đá ven đường
+    # Rải đá ven đường: đi bộ dọc theo tổng chiều dài polyline, cách đều "spacing" bất kể ranh giới
+    # từng đoạn thẳng, xen 2 bên đường bằng cách đảo dấu "side" mỗi viên đá
     def _scatter_path_rocks(self, surface: pygame.Surface, points, path_width: int, assets) -> None:
         if assets is None:
             return

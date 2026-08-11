@@ -27,7 +27,6 @@ class Tower(pygame.sprite.Sprite):
         super().__init__()
         self.tower_id = tower_id
         self.data = dict(data)
-        self.slot = slot
         self.pos = pygame.Vector2(slot.pos)
         self.level = 1
         self.assets = assets
@@ -38,7 +37,6 @@ class Tower(pygame.sprite.Sprite):
         self.aoe_radius = float(data.get("aoe_radius", 0))
         self.is_barracks = bool(data.get("barracks", False))
         self.color = tuple(data.get("color", (120, 120, 120)))
-        self.cost = int(data["cost"])
         self.faction = self.LEVEL_FACTIONS[self.level]
         self.building = data.get("building")
 
@@ -71,7 +69,7 @@ class Tower(pygame.sprite.Sprite):
         self.rect = self.image.get_rect(center=(int(self.pos.x), int(self.pos.y) - nudge))
 
     @classmethod
-    # Lớp khởi tạo Factory pattern cho trụ
+    # Factory method: tạo Tower từ catalog dữ liệu theo tower_id
     def create(cls, tower_id: str, slot, tower_catalog: dict, assets=None) -> "Tower":
         return cls(tower_id, tower_catalog[tower_id], slot, assets)
 
@@ -109,6 +107,7 @@ class Tower(pygame.sprite.Sprite):
         if not self.can_upgrade():
             return False
         self.level += 1
+        # Hệ số cân bằng game: +20% sát thương, +6% tầm bắn, bắn nhanh hơn 20% mỗi lần nâng cấp
         self.damage *= 1.2
         self.range *= 1.06
         if self.fire_rate > 0:
@@ -129,7 +128,9 @@ class Tower(pygame.sprite.Sprite):
         soldier_group: pygame.sprite.Group,
         effects_group: pygame.sprite.Group | None = None,
     ) -> int:
-        """Cập nhật trụ. Trả về số vàng kiếm được trong khung hình này (từ lính/hạ gục quái)."""
+        """Cập nhật trụ. Trả về số vàng kiếm được trong khung hình này từ lính (Barracks) —
+        trụ bắn đạn luôn trả 0, vàng hạ gục bằng đạn được cộng riêng ở nơi gọi qua
+        Projectile.gold_earned sau khi đạn va chạm."""
         gold = 0
         self._cooldown = max(0.0, self._cooldown - dt)
 

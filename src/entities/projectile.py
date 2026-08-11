@@ -53,7 +53,7 @@ class Projectile(pygame.sprite.Sprite):
         if not self.alive_flag:
             return
 
-        # Cập nhật lại vị trí mục tiêu; nếu mục tiêu đã chết thì bay đến vị trí cuối / biến mất
+        # Cập nhật lại vị trí mục tiêu; nếu mục tiêu đã chết thì đạn biến mất ngay (không bay tiếp)
         if self.target is not None and getattr(self.target, "alive_flag", False):
             dest = self.target.pos
         else:
@@ -77,6 +77,8 @@ class Projectile(pygame.sprite.Sprite):
 
     # Xử lý gây sát thương và tạo hiệu ứng cháy nổ
     def _impact(self, enemies: pygame.sprite.Group) -> None:
+        # Bom nổ theo tọa độ va chạm (self.pos) nên vẫn gây sát thương dù target ban đầu đã
+        # chết trước đó; đạn thường thì chỉ gây sát thương nếu target vẫn còn sống — có chủ đích
         if self.aoe_radius > 0:
             self.gold_earned = apply_aoe_damage(self.pos, enemies, self.aoe_radius, self.damage)
         elif self.target is not None and getattr(self.target, "alive_flag", False):

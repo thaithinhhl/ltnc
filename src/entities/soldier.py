@@ -30,7 +30,6 @@ class Soldier(pygame.sprite.Sprite):
         super().__init__()
         self.home = pygame.Vector2(pos)
         self.pos = pygame.Vector2(pos)
-        self.max_hp = hp
         self.hp = hp
         self.damage = damage
         self.attack_rate = attack_rate
@@ -81,12 +80,13 @@ class Soldier(pygame.sprite.Sprite):
 
         self._cooldown = max(0.0, self._cooldown - dt)
 
-        # Bỏ mục tiêu đã chết/không còn hợp lệ
+        # Bỏ mục tiêu đã chết/không còn hợp lệ. Điều kiện "blocked_by is not self" là phòng hộ
+        # cho trường hợp target bị thay đổi blocked_by từ nơi khác trong lúc lính đang chặn
         if self.target is not None and (
             not getattr(self.target, "alive_flag", False)
             or self.target.blocked_by is not self
         ):
-            if self.target is not None and getattr(self.target, "blocked_by", None) is self:
+            if getattr(self.target, "blocked_by", None) is self:
                 self.target.blocked_by = None
             self.target = None
 

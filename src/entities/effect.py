@@ -24,6 +24,7 @@ class Effect(pygame.sprite.Sprite):
         self._elapsed = 0.0
 
         frame = assets.get_effect_frame(rel_path, size, 0)
+        # Thiếu asset thì âm thầm dùng surface 1x1 trong suốt thay vì lỗi, để game vẫn chạy được
         self.image = frame if frame is not None else pygame.Surface((1, 1), pygame.SRCALPHA)
         self.rect = self.image.get_rect(center=self.pos)
 

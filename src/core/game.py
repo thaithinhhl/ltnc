@@ -83,6 +83,7 @@ class Game:
 
     # Xử lý khi quái lọt vào căn cứ: trừ mạng và kiểm tra thua
     def _on_enemy_escaped(self) -> None:
+        # assert dựa vào bất biến: các field này luôn non-None khi state == PLAYING (xem __init__)
         assert self.economy is not None
         alive = self.economy.lose_life(1)
         if not alive:
@@ -136,6 +137,8 @@ class Game:
     def _handle_play_click(self, pos: tuple[int, int]) -> None:
         assert self.level and self.economy and self.build_menu
 
+        # _upgrade_button_rect được _draw() tính lại mỗi frame; ở đây dùng giá trị của frame trước
+        # để so khớp click, vì input luôn xử lý trước khi vẽ lại frame mới
         if self._upgrade_button_rect is not None and self._upgrade_button_rect.collidepoint(pos):
             self._upgrade_selected_tower()
             return
@@ -217,6 +220,8 @@ class Game:
         for enemy in list(self.enemies):
             enemy.update(dt)
             if enemy.reach_end():
+                # Lưu ý: enemy.kill() (pygame) chỉ gỡ sprite khỏi group, không set alive_flag=False
+                # như kill_reward() — đạn đang bay tới quái đã thoát trước đó vẫn có thể tính là hạ gục
                 enemy.kill()
                 self._on_enemy_escaped()
 
@@ -229,7 +234,7 @@ class Game:
 
         for proj in list(self.projectiles):
             proj.update(dt, self.enemies)
-            if getattr(proj, "gold_earned", 0):
+            if proj.gold_earned:
                 self.economy.add_gold(proj.gold_earned)
                 self.economy.add_score(proj.gold_earned)
 

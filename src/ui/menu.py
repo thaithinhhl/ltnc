@@ -64,6 +64,8 @@ class EndScreen:
     def handle_event(self, event: pygame.event.Event) -> str | None:
         if event.type == pygame.KEYDOWN and event.key in (pygame.K_RETURN, pygame.K_ESCAPE, pygame.K_SPACE):
             return "menu"
+        # Cố ý nhận bất kỳ nút chuột ở bất kỳ vị trí nào (khác MainMenu cần click đúng nút Play)
+        # vì màn hình này không có nút bấm cụ thể, chỉ cần người chơi thao tác để đóng lại
         if event.type == pygame.MOUSEBUTTONDOWN:
             return "menu"
         return None

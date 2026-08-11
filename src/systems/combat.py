@@ -7,12 +7,11 @@ from typing import Optional
 import pygame
 
 
-# Tìm quái vật trong tầm bắn, ưu tiên con đi xa nhất
+# Tìm quái vật trong tầm bắn, ưu tiên con đi xa nhất trên đường đi
 def find_target(
     origin: pygame.Vector2,
     enemies: pygame.sprite.Group,
     range_px: float,
-    prefer_furthest_along_path: bool = True,
 ) -> Optional[pygame.sprite.Sprite]:
     best = None
     best_key = -1.0
@@ -23,10 +22,7 @@ def find_target(
         offset = enemy.pos - origin
         if offset.length_squared() > r2:
             continue
-        if prefer_furthest_along_path:
-            key = getattr(enemy, "path_progress", 0.0)
-        else:
-            key = -offset.length_squared()
+        key = getattr(enemy, "path_progress", 0.0)
         if key > best_key:
             best_key = key
             best = enemy
@@ -37,6 +33,7 @@ def find_target(
 def apply_damage(enemy, raw_damage: float) -> int:
     """Áp dụng sát thương có tính giáp. Trả về vàng thưởng nếu hạ gục, ngược lại trả về 0."""
     armor = getattr(enemy, "armor", 0)
+    # Luôn gây tối thiểu 1 sát thương, tránh quái "bất tử" khi giáp cao hơn sát thương gốc
     dealt = max(1, int(raw_damage - armor))
     enemy.hp -= dealt
     if enemy.hp <= 0:
