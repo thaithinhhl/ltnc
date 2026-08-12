@@ -277,3 +277,102 @@ python main.py
 | Target Search | Tower | Quét enemy trong range, khóa gần nhất / đầu path |
 | Barracks Block | Soldier | Đứng trên path, kéo enemy vào melee |
 | Export Score | System | Ghi điểm vào file khi win/lose |
+
+---
+
+## XI. Cẩm nang ôn tập báo cáo
+
+> Mục **IV** ở trên là phân công cho **giai đoạn phát triển**, chia theo lớp kỹ thuật (core / entities / UI) nên khối lượng lệch nhau khá nhiều (712 / 658 / 346 dòng). Để **ôn tập trước khi báo cáo**, ba phần dưới đây chia lại theo khối lượng cân bằng hơn (549 / 601 / 595 dòng): chỉ hoán `combat.py` từ B sang A và `map.py` từ A sang C, các file còn lại giữ nguyên người phụ trách như mục IV.
+
+### Luồng 1 khung hình (frame) đi qua cả 3 phần
+1. **A** đọc input người chơi, cập nhật `WaveManager` (sinh quái nếu cần).
+2. **B** — `Enemy`/`Tower`/`Soldier`/`Projectile` tự update, gọi `combat.py` (A) để tính sát thương.
+3. **A** cộng vàng/điểm nhận được vào `Economy`.
+4. **C** vẽ `GameMap`, A vẽ Tower/Enemy (B) đè lên, C vẽ HUD/BuildMenu cuối cùng.
+
+### A — Vòng lặp & luật chơi (549 dòng, 6 file)
+
+| File | Vai trò | Dòng |
+| :--- | :--- | ---: |
+| `main.py` | Điểm khởi chạy: init Pygame, tạo `Game`, chạy loop | 29 |
+| `src/core/settings.py` | Hằng số cấu hình (màn hình, màu, font) | 32 |
+| `src/core/game.py` | State machine, input, thứ tự update/draw mỗi frame | 304 |
+| `src/systems/economy.py` | Vàng, mạng sống, điểm số | 31 |
+| `src/systems/wave_manager.py` | Sinh quái theo đợt từ `waves.json` | 96 |
+| `src/systems/combat.py` | Nhắm mục tiêu + công thức tính sát thương | 57 |
+
+**Nhiệm vụ chính:** `Game` giữ máy trạng thái `MENU → PLAYING → WIN/LOSE` và vòng lặp `run()`: mỗi frame lấy `dt` (delta-time), xử lý input (click xây/chọn/nâng cấp tháp, phím `SPACE`/`U`/`ESC`), gọi update cho mọi nhóm đối tượng, vẽ lại toàn màn hình, rồi `flip()`. `WaveManager` đọc `data/waves.json`, xếp hàng đợi quái và tự chuyển qua 4 trạng thái `IDLE/SPAWNING/IN_PROGRESS/COMPLETE`. `Economy` chỉ giữ 3 số (vàng/mạng/điểm) qua các hàm cộng-trừ có kiểm tra. `combat.py` là 2 hàm dùng chung mà nhóm B gọi để tìm mục tiêu và trừ máu.
+
+**Hàm/class cần nắm:**
+- `Game.run()`, `Game._handle_events()`, `Game._update(dt)`, `Game._draw()`, enum `GameState`
+- `WaveManager.start_next_wave()`, `WaveManager.update(dt)`, enum `WaveState`
+- `Economy.try_spend()`, `add_gold()`, `lose_life()`, `add_score()`
+- `combat.find_target()`, `combat.apply_damage()`, `combat.apply_aoe_damage()`
+
+**Câu hỏi giảng viên có thể hỏi:**
+1. Mỗi frame xử lý theo thứ tự nào? Vì sao phải theo đúng thứ tự đó (input trước, vẽ sau)?
+2. `dt` (delta-time) dùng để làm gì? Nếu bỏ đi, game chạy trên máy nhanh/chậm khác nhau sẽ ra sao?
+3. Vì sao `apply_damage()` luôn đảm bảo gây tối thiểu 1 sát thương dù giáp quái rất cao?
+4. `WaveManager` chuyển sang `COMPLETE` khi nào? Vì sao đoạn đó dùng `if` độc lập chứ không phải `elif`?
+5. Điều gì xảy ra khi người chơi hết mạng?
+6. `find_target()` ưu tiên chọn quái nào trong tầm bắn? Vì sao chọn tiêu chí đó?
+
+**Liên kết với phần khác:** Game gọi `Tower.update()` / `Enemy.update()` (B) mỗi frame rồi cộng vàng nhận về vào Economy; gọi `GameMap.draw()` và HUD/BuildMenu (C) để vẽ màn hình. WaveManager tạo ra các `Enemy` (B) từ dữ liệu JSON. `combat.py` được Tower/Soldier/Projectile (B) gọi trực tiếp — A cần hiểu nó đủ để giải thích cách B dùng.
+
+### B — Đối tượng & chiến đấu (601 dòng, 5 file)
+
+| File | Vai trò | Dòng |
+| :--- | :--- | ---: |
+| `src/entities/enemy.py` | Quái: di chuyển theo waypoints, tính `path_progress` | 123 |
+| `src/entities/tower.py` | 4 loại trụ, bắn đạn hoặc sinh lính, nâng cấp | 191 |
+| `src/entities/soldier.py` | Lính Barracks: chặn đường, cận chiến | 156 |
+| `src/entities/projectile.py` | Đạn đơn mục tiêu / bom nổ lan (AoE) | 92 |
+| `src/entities/effect.py` | Hiệu ứng hạt chạy 1 lần rồi tự biến mất | 39 |
+
+**Nhiệm vụ chính:** `Enemy` đi theo `waypoints` của bản đồ và tự tính `path_progress` (để biết quái nào đi xa nhất). `Tower` có 4 loại (Archer/Mage/Artillery/Barracks) tạo qua factory method `create()`; tháp thường hết cooldown sẽ gọi `combat.find_target()` (A) rồi bắn ra một `Projectile` — riêng Barracks sinh 3 `Soldier` đứng chặn đường thay vì bắn xa. `Soldier` tự tìm quái gần nhất chưa bị chặn, chạy tới cận chiến và đánh dấu `blocked_by` lên quái đó để nó dừng lại. `Projectile` bay tới mục tiêu, khi va chạm gọi `apply_damage()`/`apply_aoe_damage()` (A), rồi lưu vàng kiếm được vào `gold_earned` để Game (A) đọc.
+
+**Hàm/class cần nắm:**
+- `Tower.create()`, `Tower.update(dt, …)`, `Tower.upgrade()`
+- `Soldier.update(dt, …)`, `Soldier._acquire()`
+- `Enemy.update(dt)`, `Enemy.kill_reward()`, `Enemy.reach_end()`
+- `Projectile.update(dt, …)`, `Projectile._impact()`
+- `Effect.update(dt)`
+
+**Câu hỏi giảng viên có thể hỏi:**
+1. Barracks khác các tháp còn lại ở điểm nào trong `update()`?
+2. Vì sao `Tower.update()` của tháp bắn đạn luôn trả về 0, dù đạn có thể hạ gục quái và sinh vàng?
+3. `blocked_by` dùng để làm gì? Nếu 2 Soldier cùng nhắm 1 Enemy thì sao?
+4. Nâng cấp Tower thay đổi những chỉ số nào, theo hệ số bao nhiêu?
+5. Vì sao đạn nổ lan (AoE) vẫn gây sát thương dù mục tiêu ban đầu đã chết trước khi đạn tới, còn đạn thường thì không bắn nếu mục tiêu đã chết?
+6. `Effect` biết khi nào cần tự `kill()` bằng cách nào?
+
+**Liên kết với phần khác:** `Enemy` được WaveManager (A) sinh ra từ `data/enemies.json`. Tower/Soldier/Projectile/Effect đều lấy hình ảnh qua `AssetStore` (C) và được vẽ theo thứ tự do `Game._draw()` (A) quyết định. Mọi phép tính sát thương/nhắm bắn đều gọi hàm ở `combat.py` (A) — không viết lại logic riêng trong nhóm B.
+
+### C — Bản đồ & giao diện (595 dòng, 5 file)
+
+| File | Vai trò | Dòng |
+| :--- | :--- | ---: |
+| `src/core/map.py` | Bản đồ, làm mượt đường đi, ô xây tháp, vignette | 249 |
+| `src/ui/hud.py` | Thanh mạng / vàng / wave góc trên trái | 48 |
+| `src/ui/menu.py` | Menu chính & màn hình thắng/thua | 87 |
+| `src/ui/build_menu.py` | Thanh chọn tháp để xây phía dưới | 75 |
+| `src/utils/assets.py` | Kho ảnh trung tâm, cắt sprite sheet, cache | 136 |
+
+**Nhiệm vụ chính:** `GameMap.load()` đọc JSON bản đồ, làm mượt góc đường đi bằng nội suy bậc 2 (`_smooth_path`) để quái đi tự nhiên hơn, rồi tạo danh sách `BuildSlot`. `GameMap.draw()` vẽ theo lớp: nền ca-rô → đường đi 3 lớp màu → decor → ô xây tháp → lớp vignette làm tối 4 góc (được cache lại vì tính theo pixel tốn chi phí). `AssetStore` là kho ảnh trung tâm: `SpriteSheet` cắt 1 dải ảnh ngang thành nhiều khung vuông; các hàm `get_unit_frame`/`get_effect_frame`/`get_decoration` chọn khung theo thời gian thực, `get_building`/`get_item` lấy ảnh tĩnh đã scale — tất cả cache vào dict để không đọc lại ổ đĩa mỗi frame. HUD/MainMenu/EndScreen/BuildMenu chỉ nhận số liệu có sẵn (gold, lives, wave…) từ Game (A) rồi vẽ, không tự tính logic game.
+
+**Hàm/class cần nắm:**
+- `GameMap.load()`, `GameMap.draw()`, `_smooth_path()`, `_get_vignette()`, `_scatter_path_rocks()`
+- `AssetStore.get_unit_frame()`, `get_sheet()`, `_scale_to_fit()`
+- `HUD.draw()`
+- `MainMenu.handle_event()`/`draw()`, `EndScreen.handle_event()`/`draw()`
+- `BuildMenu.handle_event()`/`draw()`
+
+**Câu hỏi giảng viên có thể hỏi:**
+1. Vì sao cần làm mượt (bo tròn) góc đường đi thay vì để quái rẽ góc vuông?
+2. Cache trong `AssetStore` lưu theo "key" như thế nào? Vì sao cần cache?
+3. Vignette là gì, và vì sao lại cache theo kích thước màn hình thay vì tính lại mỗi frame?
+4. `fps=0` trong `get_decoration`/`get_unit_frame` nghĩa là gì?
+5. Vì sao `EndScreen` chấp nhận click ở bất kỳ đâu trên màn hình, còn `MainMenu` chỉ chấp nhận click đúng nút Play?
+6. `BuildMenu` biết người chơi đang chọn tháp nào để xây bằng cách nào?
+
+**Liên kết với phần khác:** `assets.py` là utility dùng chung: Map (C) dùng để vẽ decor, còn Enemy/Soldier/Tower/Effect (B) dùng để lấy animation. `GameMap` cung cấp waypoints + slots cho `Game.start_level()` (A) và WaveManager (A). HUD/BuildMenu chỉ hiển thị lại dữ liệu do Economy/WaveManager (A) và tháp đang chọn (B) cung cấp — không giữ logic riêng.
